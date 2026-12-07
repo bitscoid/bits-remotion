@@ -117,15 +117,15 @@ bash <skill>/scaffold/scripts/setup-shared-browser.sh   # once per machine, not 
 node qc/make-player-host.mjs
 npx remotion render src/index.ts portrait work/render-raw.mp4 --concurrency=8
 ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
-  -c:v copy -c:a aac -b:a 192k -ar 48000 out/kenapa-kopi-bikin-ngantuk.mp4
+  -c:v copy -c:a aac -b:a 192k -ar 48000 output/kenapa-kopi-bikin-ngantuk.mp4
 node qc/safe-band-check.mjs        # box constants match the sources, no browser
 node qc/sync-gate.mjs && node qc/geometry-gate.mjs
 ```
 
 | Path | What it is |
 |---|---|
-| `out/<slug>.mp4` | the video |
-| `out/publish.txt` | caption, description, hashtags |
+| `output/<slug>.mp4` | the video |
+| `output/publish.txt` | caption, description, hashtags |
 | `src/` | the whole visual design |
 | `audio/words.json` | the timing table, durable |
 | `qc/` | the gates, plus the box assertion |
@@ -255,7 +255,7 @@ tiga-mitos-otak/
 │   ├── music.wav           optional, 48 kHz
 │   ├── image-01.png        first supporting image
 │   └── fonts/              only for a family that is not on Google Fonts
-├── out/
+├── output/
 │   ├── tiga-mitos-otak.mp4 deliverable; name equals folder name
 │   ├── tiga-mitos-otak.srt subtitle track, optional
 │   └── publish.txt         caption, description, hashtags
@@ -324,7 +324,7 @@ Then verifies it before use — under 10 KB means an HTML error page, not a font
 
 ## ⚠️ Honest limits
 
-- Music is **synthesised** unless you supply your own — a generated chord progression (pad, bass, arpeggio), not a composition
+- Music is **synthesised** unless you supply your own — a brief-driven generator (`--brief` decides scale, timbre, bass, arpeggio density, texture and tempo), not a composition
 - Word timing is **approximate** when ASR is unavailable, and the delivery message says so
 - The agent cannot watch the video; visual QC relies on extracted frames, contact sheets, and measured numbers
 - Capped at **60 s portrait / 300 s landscape** — a five-minute explainer, not a documentary tool

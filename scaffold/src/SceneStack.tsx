@@ -1,4 +1,4 @@
-import {AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import React from 'react';
 import type {Beat} from './cue';
 import {STYLE} from './style-brief';
@@ -24,14 +24,6 @@ export const SceneStack: React.FC<{beat: Beat}> = ({beat}) => {
   const {fps, durationInFrames} = useVideoConfig();
 
   const sinceWord = frame - Math.round((beat.wordAt - beat.start) * fps);
-  const reveal = spring({
-    frame: Math.max(0, sinceWord),
-    fps,
-    config: {damping: 180},
-    durationInFrames: STYLE.motion.entryFramesMax,
-  });
-  const revealOpacity =
-    sinceWord < 0 ? 0 : interpolate(sinceWord, [0, 3], [0, 1], {extrapolateRight: 'clamp'});
 
   // letters rise from below, one after another, and never reflow: the line is
   // laid out once at final width and the mask clips it
@@ -117,10 +109,6 @@ export const SceneStack: React.FC<{beat: Beat}> = ({beat}) => {
           {beat.label}
         </div>
       ) : null}
-
-      <div style={{position: 'absolute', left: 96, top: 1240, opacity: revealOpacity * 0.001}}>
-        {reveal}
-      </div>
     </AbsoluteFill>
   );
 };

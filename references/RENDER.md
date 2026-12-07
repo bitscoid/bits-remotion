@@ -102,6 +102,10 @@ import {measureText} from '@remotion/layout-utils'; // browser only, not in Node
 const {width} = measureText({text: 'KATA', fontFamily: 'Inter', fontSize: 110, fontWeight: '900'});
 ```
 
+Film yang butuh paket lain — `@remotion/captions`, `@remotion/lottie`, `@remotion/three`, dll. —
+menambahkan paketnya sendiri ke `package.json`; scaffold hanya membawa yang dipakai setiap film
+(fonts, layout-utils, player, transitions, google-fonts).
+
 `measureText` throws `measureText() can only be called in a browser` from a Node script.
 Call it inside a component.
 
@@ -726,7 +730,7 @@ the text floating high or low and reads as misplacement, however good the copy i
   outline itself is counted as ink and every chip looks off-centre. Vision is not
   a substitute — it calls a 12 px misalignment "centred".
 - A finding here is a defect, not taste: fix the geometry and re-render.
-- Ready-made checker for PIL/skia frames: `/root/Motion-Skills/bits-bang-motion/scripts/chip-centring.py <frame.png> x0 y0 x1 y1` — also exports `ink_box()` for drawing; exit 1 when gaps differ beyond tolerance.
+- Ready-made checker for PIL/skia frames: `/root/Skills/bits-bang-motion/scripts/chip-centring.py <frame.png> x0 y0 x1 y1` — also exports `ink_box()` for drawing; exit 1 when gaps differ beyond tolerance.
 
 ### Audio gate
 

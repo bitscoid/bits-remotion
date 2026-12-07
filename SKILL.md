@@ -20,6 +20,10 @@ Execute every stage in one session: script, assets, sync, render, QC. Do not han
 Asset analysis (stage 4), reference-frame reading (stage 4), and QC contact sheets (stage 7) all need the model to open an image. Route the call by what the model can actually do, not by what its metadata claims.
 
 1. **Try it directly first.** The main session reads the image itself. Most runs stop here; no subagent, no extra hop.
+
+   **Hermes host:** `auxiliary.vision` sudah dipin ke model bervisi (`9router` / `satu`) di semua profil. Panggil tool `vision_analyze` langsung — itu jalur vision-nya, tanpa subagent dan tanpa `opencode`. Hanya kalau `vision_analyze` sendiri error, lanjut ke langkah 3.
+
+   **Fallback terbukti (2026-12-02):** saat `auxiliary.vision` (`ag/gemini-3.8-flash`) 404 terus (entitas relay hilang; retry + tunggu ±2 menit tidak menyembuhkan), relay alias `satu` masih melayani gambar — upstream saat itu `gemini-4-hydrogen`. Jalur: POST `chat/completions` ke relay BITS (`192.168.50.202:20128/v1`, key env `HERMES_CUSTOM_192_168_50_202_20128_API_KEY`, jangan dicetak) dengan `image_url` data-URI base64. Balasannya SSE stream walau `stream` tidak diminta — gabungkan `choices[0].delta.content` per baris `data:`. Skrip contoh yang sudah teruji: `work/revisi/relay-vision.py` di proyek `ban-kurang-angin-bikin-motor-berat` (salin polanya sebelum membersihkan `work/`).
 2. **Recognise the failure.** The model cannot see, whatever the model list says. Treat any of these as *no vision*:
    - `content` comes back **empty** with no tool calls;
    - the reply says it cannot see the image;
@@ -40,6 +44,25 @@ Use the same rule for a supplied recording's metadata, a PDF, or a screenshot th
 
 Batch when there are several images in one stage — a single `vision` call naming all paths beats one call per file.
 
+## Project structure — one shape for every film
+
+Every project follows `/root/BITS/company/workflows/struktur-proyek-video.md`. In short:
+
+```
+<slug>/
+  src/                       the composition (Root.tsx, Timeline.tsx, Scene*.tsx)
+  script.txt                 narration (never naskah.txt)
+  public/                    voiceover.wav, music.wav, images, fonts
+  audio/                     words.json
+  assets/                    style reference, raw downloads
+  output/                    the ONLY place for <slug>.mp4 and publish.txt
+  qc/                        checking scripts
+```
+
+`output/` is the only place a finished film lives. The publish scheduler, the video counter and
+the completeness checker read nothing else. File names are lowercase English: `voiceover.wav`,
+`script.txt` — a checker looking for the standard name reports anything else as a broken film.
+
 ## Fixed specifications
 
 | Parameter | Value |
@@ -49,6 +72,7 @@ Batch when there are several images in one stage — a single `vision` call nami
 | Frame rate | 30 fps, constant |
 | Frame count | duration × 30, exact. Example: 43 s = 1290 frames |
 | Format | MP4, H.264 video (high profile), AAC audio, stereo |
+| Ukuran file | **< 15 MB wajib** (CEO BITS 5 Des 2026). Lebih → encode ulang `libx264 -crf 24 -preset slow -maxrate 2.3M -bufsize 4.6M -pix_fmt yuv420p -c:a copy -movflags +faststart` — encode ke berkas sementara lalu `mv` menimpa nama final (nama immutable), audio disalin utuh, tulis `# CATATAN ENCODE : <sebelum> -> <sesudah>` di `output/publish.txt`. Deliverable di atas 15 MB = gagal QC |
 | Loudness | finished mix I ∈ [−17, −14] LUFS, true peak ≤ −1 dBTP |
 
 Audio decides length. The cap depends on orientation, because the two targets are different products: a portrait Reels/TikTok clip is a 60-second short, a landscape YouTube explainer can hold five minutes. If the voiceover overruns the cap for that orientation, stop and ask; never silently lengthen the video.
@@ -70,6 +94,8 @@ A new rule belongs here only if it satisfies **both**:
 A rule that passes (1) but fails (2) is a restriction, not a standard. Rejected examples: "overshoot must be 1.16", "the hook must be 3 seconds", "scenes must be 2–6 seconds", "the palette must be cream".
 
 - **Measured and reported:** text timing follows the spoken words; text inside a shape — chip, badge, tag, card, button — is centred both ways by the glyph ink box, never by a fixed offset (`references/RENDER.md` §7); no text collides or leaves the safe area; cap height meets the threshold; contrast meets the threshold; no dead audio inside the speech region; mix loudness inside the stated band; frame count is exact. Two of these are hard requirements (the exported frame count, finished loudness and tail floor); the rest inform your decision.
+- **Tanpa teks identitas di dalam frame (CEO 30 Nov):** jangan menggambar `BITS Style/Tech/Living`, nama kategori (`Perawatan Tubuh`), handle akun, atau baris kanal-kategori sebagai kicker/eyebrow/label sudut di frame.
+- **Tanpa nomor langkah dan judul step (CEO 6 Des 2026):** kicker/eyebrow adegan DILARANG dalam bentuk apa pun — `01 — DAPUR`, `02 — SATU JALUR`, judul bab, label section. Frame hanya berisi konten dunia adegan; pergantian bab disampaikan lewat visual, bukan label.
 - **Free (your call):** palette, scene count, transition order, **font choice and typeface family**, mood, text placement, cut rhythm, animation duration, overshoot amount, whether an idea needs words at all.
 
 Every number left in these documents **protects** something (legibility, safe area, contrast, encoder behaviour). If you find a number that dictates taste, treat it as a bug in this document: skip it and say so.
@@ -110,13 +136,19 @@ tiga-mitos-otak/
 │   ├── Root.tsx            one <Composition> per orientation
 │   ├── Timeline.tsx        <Sequence> per beat + the audio tracks
 │   ├── Scene.tsx           one beat, pure f(frame)
+│   ├── SceneFigure.tsx     beat shape C: code-built figure + small label, no display word
+│   ├── SceneStack.tsx      beat shape B: stacked lines + a rule that draws itself
 │   ├── cue.ts              CUE, derived from audio/words.json
-│   └── style-brief.ts      STYLE — the ten-line brief
+│   ├── style-brief.ts      STYLE — the ten-line brief
+│   ├── fonts.ts            loads the chosen preset's three faces at import time
+│   └── type-presets.ts     the eight registers; read by fonts.ts and qc/type-gate.mjs
 ├── qc/
 │   ├── player-entry.tsx      the in-page harness
 │   ├── make-player-host.mjs  bundles the harness into work/
 │   ├── sync-gate.mjs         proves text appears after its word
 │   ├── geometry-gate.mjs     safe area, cap height, collision
+│   ├── safe-band-check.mjs   asserts the portrait box, no browser
+│   ├── type-gate.mjs         fails until a type preset is chosen
 │   └── sync-cases.json       optional extra cases (keywords come from cue.ts)
 ├── audio/
 │   └── words.json          word-level timing; DURABLE, never deleted
@@ -127,7 +159,7 @@ tiga-mitos-otak/
 │   ├── music.wav           optional, 48 kHz
 │   ├── image-01.png        first supporting image
 │   └── fonts/              only for a family that is not on Google Fonts
-├── out/
+├── output/
 │   ├── tiga-mitos-otak.mp4 deliverable; name equals folder name
 │   ├── tiga-mitos-otak.srt subtitle track, optional
 │   └── publish.txt         caption + description + hashtags, copy-paste ready
@@ -152,7 +184,7 @@ Never create empty directories. No images means no `assets/`. No music means no 
 | Data files | English kebab-case | `script.txt`, `voiceover.wav`, `words.json`, `publish.txt` |
 | Build script | `PascalCase.tsx` components, one entry | `Root.tsx`, `Timeline.tsx`, `Scene.tsx` |
 | Project folder | topic slug, kebab-case | `tiga-mitos-otak` |
-| Deliverable | topic slug | `out/tiga-mitos-otak.mp4` |
+| Deliverable | topic slug | `output/tiga-mitos-otak.mp4` |
 | File contents | Indonesian | script, comments, reports |
 
 One separator only: **the hyphen**. Spaces force shell quoting; underscores are reserved for the build modules that are not components.
@@ -180,7 +212,7 @@ If two candidates could both be the voiceover, or a file's role stays unclear af
 
 ### What this workflow does not create
 
-`project.json`, `timing.json`, `scenes.py`, `manifest.json`, `style.json`, `review/`, or a separate QC report. Creative decisions (font, voice, palette) are agreed with the user and live in `src/style-brief.ts`; check results are reported directly in the delivery message. Three exceptions, because they are data and not reports: `audio/words.json` (word timings), the optional `out/<slug>.srt`, and `out/publish.txt` (platform upload copy).
+`project.json`, `timing.json`, `scenes.py`, `manifest.json`, `style.json`, `review/`, or a separate QC report. Creative decisions (font, voice, palette) are agreed with the user and live in `src/style-brief.ts`; check results are reported directly in the delivery message. Three exceptions, because they are data and not reports: `audio/words.json` (word timings), the optional `output/<slug>.srt`, and `output/publish.txt` (platform upload copy).
 
 Tool configuration the Remotion pipeline needs — `package.json`, `tsconfig.json`, `node_modules/` — is not a project document: create it when the environment requires it. The ban is on parallel sources of truth.
 
@@ -233,6 +265,29 @@ The label line before the script is not optional: it tells the user, before any 
 
 The `[Hook]` / `[Inti N]` / `[Penutup]` labels exist only for display and scene-timing maps. When generating TTS (yourself, or by handing the script to the user), send the text **without** labels — labels get read aloud. See `references/RENDER.md` §3.
 
+### TTS — satu aturan BITS
+
+Voiceover BITS wajib **Gemini TTS** `gemini-3.8-flash-tts` (cadangan
+`gemini-3.8-flash-lite-tts`), instruksi bahasa Indonesia ditulis
+eksplisit di permintaan. Voice DIPILIH PER AUDIENS (CEO BITS 6 Des 2026, bukan
+Kore baku): kecantikan/skincare/produk wanita/ibu-anak/keluarga → voice
+PEREMPUAN (Kore, Aoede, Leda, Zephyr, Despina); penampilan pria/otomotif
+berat/keamanan → voice PRIA (Fenrir, Charon, Orus, Puck, Alnilam); netral
+bebas. SATU voice konsisten per video. **Edge TTS dan TTS lain dilarang** — suara antar video
+jadi beda dan tidak bisa diseragamkan. Rincian + contoh perintah:
+`/root/.hermes/skills/devops/bits-video-produksi/references/tts-vo.md`.
+Bentuk payload TTS yang terbukti (interactions API, voice Kore): lihat
+`google_tts()` di `/root/Scripts/BITS-AI-Model-Checker/check.py` — POST
+`https://generativelanguage.googleapis.com/v1beta/interactions`, header
+`x-goog-api-key`, body `model` + `input[].content[].text` +
+`response_format {type: audio}` + `generation_config.speech_config[{voice: Kore}]`,
+audio = base64 di `steps[].content[type=audio].data`. `GEMINI_API_KEY` di
+`/root/.hermes/.env` adalah SATU-SATUNYA kunci Google di mesin; `400
+API_KEY_INVALID` = kunci di-disable server-side (pernah mati mendadak 27 Nov
+00:4x UTC setelah sukses 1 jam) — BLOCK dan lapor rotasi kunci, jangan fallback
+TTS lain. Jalur `/audio/speech` 9router rusak permanen
+("No matching speaker voice"); jangan buang waktu memprobe ulang.
+
 ### Stage 2 — Offer and gather assets
 
 In the same message as the script (or after approval), show the media list and ask which the user wants to provide. Ask **once**, in detail, never repeatedly.
@@ -280,11 +335,11 @@ tipografinya.
 | Media | Lands at | Status | If the user has none |
 |---|---|---|---|
 | Voiceover recording | `public/voiceover.wav` | Strongly recommended; it is the timing source | See "Without a voiceover" below |
-| Background music | `public/music.wav` | Optional | `scripts/make_music.py` generates a chord-progression bed, or render silent |
+| Background music | `public/music.wav` | Optional | `scripts/make_music.py --brief "<topic mood>" --duration <seconds> --out public/music.wav` generates a bespoke bed (write a fresh brief per film), or render silent |
 | Style reference video | `assets/reference.mp4` | Optional | Search Pinterest for `motion graphics` + topic keywords (stage 3); if nothing fits, design the style yourself |
 | Supporting images (1st, 2nd, …) | `public/image-01.png`, `public/image-02.png`, … | Optional | You find suitable images online, draw them in code, or both |
 | Screen orientation | — | Asked with the script in stage 1; repeat here only if still open | Default landscape 1920×1080 → cap 300 s; portrait 1080×1920 → cap 60 s |
-| Captions / subtitles | burned-in or `out/<slug>.srt` | Optional, asked once | No captions; offer the `.srt` in the delivery message |
+| Captions / subtitles | burned-in or `output/<slug>.srt` | Optional, asked once | No captions; offer the `.srt` in the delivery message |
 
 The table above is for your own reference. What reaches the user is the Indonesian block. Typography is **not** asked about — that is your call in stage 4, and if the right font is not installed you download it.
 
@@ -449,7 +504,7 @@ node qc/make-player-host.mjs                       # reads src/cue.ts; add --ori
 mkdir -p out work
 npx remotion render src/index.ts portrait work/render-raw.mp4 --concurrency=8
 ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
-  -c:v copy -c:a aac -b:a 192k -ar 48000 out/tiga-mitos-otak.mp4
+  -c:v copy -c:a aac -b:a 192k -ar 48000 output/tiga-mitos-otak.mp4
 node qc/sync-gate.mjs && node qc/geometry-gate.mjs
 ```
 
@@ -474,23 +529,28 @@ Inspect the exported MP4 from start to finish, not just the timeline editor:
 6. No black frames, **undocumented** frozen frames, glitches, or unintended audio defects.
 7. The MP4 plays. Actual duration equals the stage-4 total (never over the active cap), frame count = duration × 30, 30 fps, codec and resolution per spec, nothing after the final second, and the cap in use is stated (60 s portrait, 300 s landscape, or the number the user approved). All of it proven from the exported file's metadata.
 8. The measurements in `references/RENDER.md` §7 are run and reported: sync (no text appears before its word), geometry (safe area, cap height, collision, contrast), audio (no dead air inside the speech region; music present in the tail when music exists; mix I ∈ [−17, −14] LUFS, true peak ≤ −1 dBTP), and repetition pattern (flag only, your call). Two of them are hard requirements — the exported frame count, and the finished loudness and tail floor. The rest are advisory: report the numbers and the decision you made from them.
-9. `out/publish.txt` exists and every block in it is copy-paste ready — see *Publish copy* below. It is part of the deliverable, not an extra.
+9. `output/publish.txt` exists and every block in it is copy-paste ready — see *Publish copy* below. It is part of the deliverable, not an extra.
 
 Check the creative side with your eyes, not a script: open a contact sheet of the export sized from the actual duration — recipe and grid sizing in `references/RENDER.md` §7. If the main model cannot see it, hand the sheet to the `vision` subagent — one call, *Vision routing*. If every thumbnail looks like the same pattern with different words, composition variation is insufficient (`GUIDE.md` §6) — fix it before delivery.
 
-### Publish copy — `out/publish.txt`
+### Publish copy — `output/publish.txt`
 
 Setiap delivery menulis file ini. Isinya dikunci oleh keputusan CEO BITS
 2026-11-21 — tidak ada aturan caption lain yang berlaku.
+
+**Header 7 baris** berawalan `# ` (termasuk `# JUDUL` = kolom judul TikTok), lalu blok
+platform, ditutup blok `=== CATATAN`. Jumlah baris header dan penanda blok itu yang
+dibaca Buffer dan pemeriksa — jangan menambah baris lain di header.
 
 Bentuk lengkap:
 
 ```
 # PROYEK : <slug>
 # VIDEO  : <slug>/output/<slug>.mp4
-# CHANNEL: BITS Style | BITS Tech | BITS Living
+# CHANNEL: BITS Living   ← SATU kanal produksi; header multi-kanal tidak pernah jadi draft
 # DURASI : <detik, satu desimal>
-# STATUS : SIAP   ← hanya "SIAP" persis yang otomatis masuk Buffer; PERLU-REVIEW menahan
+# JUDUL  : <judul post TikTok, maks 90 karakter, tanpa tanda kutip>
+# STATUS : PERLU-REVIEW   ← enum sah: SIAP | PERLU-REVIEW | BELUM-ADA-VIDEO; hanya "SIAP" persis + penanda "disetujui CEO" di # UPDATE yang masuk Buffer. Worker menulis PERLU-REVIEW; definisi normatif: /root/BITS/company/workflows/alur-video-end-to-end.md §2
 # UPDATE : <YYYY-MM-DD> (<apa yang berubah>)
 
 === TikTok
@@ -509,7 +569,7 @@ Judul: <judul maks 100 karakter>
 
 <5–8 hashtag termasuk #Shorts>
 
-CATATAN
+=== CATATAN
 - VO, musik, LUFS, sumber (blok internal, tidak pernah dibaca Buffer)
 ```
 
@@ -519,6 +579,7 @@ Aturan:
   yang memutuskan nonton, dan dibaca mesin pencari. Tiga gerak: hook (masalah relatable) →
   nilai yang didapat, ditulis dengan kata kunci yang orang benar-benar cari → jangkar apa yang
   ada di video. 30–45 kata, satu paragraf, tanpa emoji, tanpa em dash.
+- **`# JUDUL` = kolom judul TikTok.** Maks 90 karakter. Buffer mengirimnya lewat `metadata:{tiktok:{title}}`; tag kanal dan tag rentang durasi dipasang otomatis saat draft dibuat, jadi jangan menulis tag di caption.
 - **Hashtag 5–8 baris sendiri:** 2–3 topik besar, 2–3 spesifik, 1 tag channel
   (`#bitsstyle` / `#bitscoid` / `#bitsliving`), tambah `#Shorts` khusus blok YouTube.
 - **DILARANG di blok platform:** CTA apa pun ("Hubungi kami", "link di bio", "follow untuk

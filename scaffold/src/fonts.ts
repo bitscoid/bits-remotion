@@ -78,7 +78,9 @@ const wanted: [string, number][] = [
   [preset.accent, preset.accentWeight],
 ];
 
-const loaded = wanted.map(([family, weight]) => {
+// The map's result is unused; the load itself is the side effect — every face
+// the preset names must be registered before anything measures text.
+wanted.forEach(([family, weight]) => {
   const loader = LOADERS[family];
   if (!loader) {
     throw new Error(
@@ -95,8 +97,4 @@ const loaded = wanted.map(([family, weight]) => {
       `LOADERS["${family}"] registers "${font.fontFamily}". Key the table by the family the module declares.`,
     );
   }
-  return font;
 });
-
-/** Resolves when every face the preset names is ready to draw. */
-export const fontsReady: Promise<unknown> = Promise.all(loaded.map((f) => f.waitUntilDone()));
