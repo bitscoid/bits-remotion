@@ -247,14 +247,14 @@ tiga-mitos-otak/
 │   ├── safe-band-check.mjs asserts the box and rail (no browser)
 │   └── sync-cases.json     optional extra cases
 ├── audio/
-│   └── words.json          word-level timing; DURABLE, never deleted
-├── assets/
-│   └── reference.mp4       style reference video
-├── public/                 everything the composition reads by staticFile()
 │   ├── voiceover.wav       narration, 48 kHz mono — the timing source
 │   ├── music.wav           optional, 48 kHz
+│   └── words.json          word-level timing; DURABLE, never deleted
+├── assets/
 │   ├── image-01.png        first supporting image
-│   └── fonts/              only for a family that is not on Google Fonts
+│   ├── fonts/              only for a family that is not on Google Fonts
+│   └── reference.mp4       style reference video
+├── public/                 GENERATED mirror (public/audio, public/assets); never edited
 ├── output/
 │   ├── tiga-mitos-otak.mp4 deliverable; name equals folder name
 │   ├── tiga-mitos-otak.srt subtitle track, optional
@@ -266,6 +266,8 @@ tiga-mitos-otak/
     ├── ref/                contact sheet + motion strips
     └── voiceover-16k.wav   16 kHz mono, for speech recognition
 ```
+
+`npm run dev|render|still` mirrors `audio/` and `assets/` into `public/` first (`scripts/siapkan-publik.sh`), so the path in code is the path on disk: `staticFile('audio/voiceover.wav')`. Both mirror folders are gitignored.
 
 `audio/words.json` sits outside `work/` deliberately: it is the only derived file a revision cannot faithfully recreate (a fresh ASR pass returns ~±0.1 s different timestamps and desyncs a re-render). Everything else in `work/` rebuilds in one command, so `rm -rf work` loses nothing that matters.
 

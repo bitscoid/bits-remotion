@@ -3,9 +3,10 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "dev": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts",
-    "still": "remotion still src/index.ts"
+    "siapkan": "bash scripts/siapkan-publik.sh",
+    "dev": "npm run siapkan && remotion studio src/index.ts",
+    "render": "npm run siapkan && remotion render src/index.ts",
+    "still": "npm run siapkan && remotion still src/index.ts"
   },
   "dependencies": {
     "@remotion/cli": "4.0.545",

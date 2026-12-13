@@ -86,13 +86,13 @@ Remotion uses whatever the browser can resolve. Three routes, in order:
 
 1. **`@remotion/google-fonts`** — installed. `import {loadFont} from '@remotion/google-fonts/Inter'`.
    It fetches at bundle time, so the render has no network dependency.
-2. **`@remotion/fonts`** — `loadFont()` from a local file in `public/`:
+2. **`@remotion/fonts`** — `loadFont()` from a local file in `assets/` (the mirror puts it at `public/assets/`):
    ```ts
    import {loadFont} from '@remotion/fonts';
    import {staticFile} from 'remotion';
-   await loadFont({family: 'Fraunces', url: staticFile('fonts/Fraunces.ttf')});
+   await loadFont({family: 'Fraunces', url: staticFile('assets/fonts/Fraunces.ttf')});
    ```
-3. **`@font-face` in CSS** pointing at `public/fonts/*.ttf`.
+3. **`@font-face` in CSS** pointing at the served mirror: `url('/assets/fonts/Fraunces.ttf')`. The mirror keeps the `assets/` prefix, so the CSS path is the disk path.
 
 A font that is not loaded does not fail — it silently falls back to a system face, and the
 text width changes. Measure after loading, never before:
@@ -179,7 +179,8 @@ plain = [f for f in fs if 'italic' not in f.lower()] or fs
 print('https://github.com/google/fonts/raw/main/ofl/$SLUG/' + urllib.parse.quote(plain[0]))
 " > /tmp/font-url.txt
 
-curl -sL -o "public/fonts/Fraunces.ttf" "$(cat /tmp/font-url.txt)"
+mkdir -p assets/fonts
+curl -sL -o "assets/fonts/Fraunces.ttf" "$(cat /tmp/font-url.txt)"
 ```
 
 Under 10 KB means an HTML error page, not a font. Verify it renders before using it: load it
@@ -198,7 +199,9 @@ src/Timeline.tsx      <Sequence> per beat        <- reads one absolute-time tabl
 src/Scene.tsx         one beat, pure f(frame)
 src/cue.ts            CUE, derived from audio/words.json
 src/style-brief.ts    STYLE                      <- the ten-line brief
-public/               voiceover.wav, music.wav, images, fonts
+audio/                voiceover.wav, music.wav, words.json
+assets/               images, fonts, style reference
+public/               GENERATED mirror of audio/ + assets/
 ```
 
 ```bash
@@ -235,7 +238,7 @@ where `portrait` is expected fails with `Could not find composition with ID Root
 Duration:
 
 ```bash
-ffprobe -v error -show_entries format=duration -of csv=p=0 "public/voiceover.wav"
+ffprobe -v error -show_entries format=duration -of csv=p=0 "audio/voiceover.wav"
 ```
 
 Word timing: **speech recognition first, word-count estimation last.** ~2.5 words/second
@@ -292,7 +295,7 @@ PY
 **B. faster-whisper (Python, 1.2.1)**
 
 ```bash
-ffmpeg -v error -y -i "public/voiceover.wav" -ar 16000 -ac 1 work/voiceover-16k.wav
+ffmpeg -v error -y -i "audio/voiceover.wav" -ar 16000 -ac 1 work/voiceover-16k.wav
 ```
 
 ```python
@@ -457,11 +460,10 @@ and downloaded, code-drawn graphics.
 
 When downloading, verify before use: subject matches the script, resolution at least the
 output size in the dimension it occupies, no watermark, licence permits use. Save as
-`public/image-01.png`, `image-02.png`, … and record every source URL for the delivery
+`assets/image-01.png`, `image-02.png`, … and record every source URL for the delivery
 message.
 
-Remotion note: files in `public/` are referenced with `staticFile('image-01.png')`, not by
-path.
+Remotion note: inputs in `assets/` are referenced with `staticFile('assets/image-01.png')`, not by path — `npm run siapkan` has already mirrored them.
 
 ## 5. Building frames deterministically
 
@@ -521,7 +523,7 @@ case "$ORIENT" in
   portrait)  MAX_DUR=60 ;;
   landscape) MAX_DUR=300 ;;
 esac
-VO_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "public/voiceover.wav")
+VO_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "audio/voiceover.wav")
 DUR=$(awk -v v="$VO_DUR" 'BEGIN{t=v+2.5; d=int(t); if (d<t) d++; print d}')
 FRAMES=$((DUR*30))
 echo "orient=$ORIENT voiceover=$VO_DUR total=$DUR s frames=$FRAMES cap=$MAX_DUR"
@@ -737,7 +739,7 @@ the text floating high or low and reads as misplacement, however good the copy i
 ```bash
 # 1) no dead air inside the speech region
 VO_DELAY=$(python3 -c "import json;print(json.load(open('audio/words.json'))['vo_delay'])")
-VO_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 public/voiceover.wav)
+VO_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 audio/voiceover.wav)
 SE=$(awk -v a="$VO_DELAY" -v b="$VO_DUR" 'BEGIN{printf "%.2f", a+b}')
 
 ffmpeg -i out/<slug>.mp4 -af silencedetect=noise=-50dB:d=0.5 -vn -f null - 2>&1 \
@@ -833,7 +835,7 @@ Only when the user supplies none. Use the bundled generator — a one-chord pad 
 every film from these skills sound the same:
 
 ```bash
-python3 <skill>/scripts/make_music.py --duration 52 --out public/music.wav \
+python3 <skill>/scripts/make_music.py --duration 52 --out audio/music.wav \
     --brief "pasar subuh, hangat, akustik, tenang, sedikit melankolis"
 ```
 
@@ -869,8 +871,9 @@ code, not a composed track — and suggest royalty-free music when they want mor
 Optional synthetic SFX for transitions:
 
 ```bash
+mkdir -p assets/sfx
 ffmpeg -f lavfi -i "anoisesrc=d=0.4:c=pink:a=0.5" \
-  -af "afade=t=in:d=0.1,afade=t=out:st=0.2:d=0.2,volume=0.3" -ar 48000 public/whoosh.wav
+  -af "afade=t=in:d=0.1,afade=t=out:st=0.2:d=0.2,volume=0.3" -ar 48000 assets/sfx/whoosh.wav
 ```
 
 ## 9. Common traps
@@ -932,10 +935,10 @@ verified and delivered, delete the whole `work/`.
 |---|---|
 | `script.txt` | the narration source |
 | `src/` | the whole visual design: `Root.tsx`, `Timeline.tsx`, `Scene.tsx`, `style-brief.ts` |
-| `public/voiceover.wav` | timing source; the composition plays it |
+| `audio/voiceover.wav` | timing source; the composition plays it |
 | `audio/words.json` | **the only non-reproducible derived file** — a fresh ASR pass returns ±0.1 s different timestamps and desyncs a re-render |
-| `public/music.wav` | re-mix without regenerating |
-| `public/` | images, fonts, plates, music |
+| `audio/music.wav` | re-mix without regenerating |
+| `assets/` | images, fonts, plates, SFX |
 | `qc/sync-cases.json` | optional extra cases; the derived keywords run without it |
 | `package.json`, `tsconfig.json` | the toolchain |
 | `out/<slug>.mp4` | the deliverable |

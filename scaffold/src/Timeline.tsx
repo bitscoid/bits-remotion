@@ -53,12 +53,12 @@ export const Timeline: React.FC = () => {
   return (
     <AbsoluteFill style={{backgroundColor: STYLE.palette.ground}}>
       {/* one narration track for the whole film */}
-      <Audio src={staticFile('voiceover.wav')} volume={1} />
+      <Audio src={staticFile('audio/voiceover.wav')} volume={1} />
 
       {/* one music bed, ducked under speech */}
       {music ? (
         <Audio
-          src={staticFile('music.wav')}
+          src={staticFile('audio/music.wav')}
           volume={(f) =>
             interpolate(f, [0, fps, fps * 2], [0, music.volume, music.volume], {
               extrapolateRight: 'clamp',
