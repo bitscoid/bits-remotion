@@ -68,7 +68,7 @@ the completeness checker read nothing else. File names are lowercase English: `v
 | Parameter | Value |
 |---|---|
 | Final duration | Voiceover duration + ~1 s lead-in + ~1.5 s tail, rounded **up** to whole seconds. No minimum |
-| Orientation + cap (`MAX_DUR`) | **Portrait `1080×1920` → 60 s** (Reels / TikTok / Shorts) · **Landscape `1920×1080` → 300 s** (YouTube explainer). No reference and no answer in stage 1 → landscape. Locked unless the user explicitly asks for longer |
+| Orientation + cap (`MAX_DUR`) | **Portrait `1080×1920` → 60 s** (Reels / TikTok / Shorts) · **Landscape `1920×1080` → 300 s** (YouTube explainer). No reference and no answer in stage 1 → **portrait** (BITS default: 9:16 `1080×1920`, 30 fps). Landscape `1920×1080` only when the user names it. Locked unless the user explicitly asks for longer |
 | Frame rate | 30 fps, constant |
 | Frame count | duration × 30, exact. Example: 43 s = 1290 frames |
 | Format | MP4, H.264 video (high profile), AAC audio, stereo |
@@ -170,7 +170,7 @@ tiga-mitos-otak/
     └── voiceover-16k.wav   16 kHz mono, for speech recognition
 ```
 
-**`audio/words.json` is outside `work/` on purpose.** It is the only derived file a revision cannot cheaply recreate: re-running ASR after a cleanup returns timestamps that differ by ~±0.1 s from the ones the pictures were synced to, so a re-render would drift. Keeping it in `audio/` makes `rm -rf work` lose nothing that matters, and `src/` reads it from there. Everything else in `work/` is either an input (`audio/`, `assets/`) or rebuildable in one command.
+**`audio/words.json` is outside `work/` on purpose.** It is the only derived file a revision cannot cheaply recreate: re-running ASR after a cleanup returns timestamps that differ by ~±0.1 s from the ones the pictures were synced to, so a re-render would drift. Keeping it in `audio/` makes `rm -rf work` lose nothing that matters, and `src/` reads it from there. Everything else in `work/` is either an input (`audio/`, `public/`) or rebuildable in one command.
 
 `src/index.ts` is the entry point and calls `registerRoot(Root)`. Remotion refuses to start without it. Helper modules are fine as long as `src/index.ts` is the only thing you pass to the CLI.
 
@@ -238,7 +238,7 @@ The user gives a topic. Your first job is the narration script — unless the us
 
 Script guidance:
 - **Know the orientation before writing.** The cap follows it (portrait 60 s, landscape 300 s), and the cap sets the script length — so orientation is decided first, not in stage 2. If the user already named a target, that settles it; otherwise ask it as part of the first message, together with the script. A reference video is checked against the decision, never used to change it. Never write 740 words for a portrait Reels clip.
-- Length follows the topic, computed from the active cap: **~2.5 words per second** including ~2.5 s of lead-in and tail. Portrait 60 s → **~140 words**; landscape 300 s → **~740 words**. These are derived figures, not rules, and they are ceilings: a topic that lands in 90 s on a 5-minute target stays 90 s. Never pad sentences to fill time. Show the estimated voice and video duration.
+- Length follows the topic, computed from the active cap: **~2.5 words per second** including ~2.5 s of lead-in and tail. Portrait 60 s → **~140 words**; landscape 300 s → **~740 words**. These are derived figures, not rules, and they are ceilings: a topic that lands in 90 s on a 5-minute target stays 90 s. Never pad sentences to fill time. Show the estimated voice and video duration. Measured BITS tempo, 2026-12: Zephyr 2,47 w/s, Orus 2,59, Charon 2,29, Aoede 1,89, Alnilam 2,10. **The 2,5 w/s figure is a Zephyr/Orus-class estimate, not a plan of record**: when a card names a voice, measure that voice's tempo on the approved text (or a 15-word probe of the same style instruction) before locking the script, and calibrate the word count to `target_s × measured_w/s − 2 s`; a card-fixed target (±2 s) overrides the cap table for that run.
 - Structure: open with whatever grips hardest (a sentence, a question, a number), then the core points the length allows, then a closing line that lands. The hook is about effect, not seconds — the first 3 s is a rough guide, not a requirement. Keep sentences short so they split cleanly into on-screen text and read well through TTS.
 - On a five-minute landscape target, 2–3 core points is not enough air; give each core point its own beat and keep one idea per scene. On a 60-second portrait target, cut to the single sharpest point and let it breathe.
 - Clear, natural spoken language. Spell numbers, abbreviations, and foreign terms so TTS cannot mispronounce them.
@@ -261,7 +261,7 @@ Batas: [60 / 300 / angka yang Anda setujui] detik
 
 `N` follows the target length: one sharp point for a 60-second portrait clip, three or more points (one beat each) for a five-minute landscape script. Two is not a default — the template shows a range on purpose.
 
-The label line before the script is not optional: it tells the user, before any work, which cap the script is being written against. If the orientation is still unknown when the script is ready, say so on that line (`Format: belum ditentukan — saya pakai mendatar (maksimal 5 menit)`) and let them correct it.
+The label line before the script is not optional: it tells the user, before any work, which cap the script is being written against. If the orientation is still unknown when the script is ready, say so on that line (`Format: belum ditentukan — saya pakai tegak (maksimal 60 detik)`) and let them correct it.
 
 The `[Hook]` / `[Inti N]` / `[Penutup]` labels exist only for display and scene-timing maps. When generating TTS (yourself, or by handing the script to the user), send the text **without** labels — labels get read aloud. See `references/RENDER.md` §3.
 
@@ -282,11 +282,13 @@ Bentuk payload TTS yang terbukti (interactions API, voice Kore): lihat
 `x-goog-api-key`, body `model` + `input[].content[].text` +
 `response_format {type: audio}` + `generation_config.speech_config[{voice: Kore}]`,
 audio = base64 di `steps[].content[type=audio].data`. `GEMINI_API_KEY` di
-`/root/.hermes/.env` adalah SATU-SATUNYA kunci Google di mesin; `400
-API_KEY_INVALID` = kunci di-disable server-side (pernah mati mendadak 27 Nov
-00:4x UTC setelah sukses 1 jam) — BLOCK dan lapor rotasi kunci, jangan fallback
-TTS lain. Jalur `/audio/speech` 9router rusak permanen
-("No matching speaker voice"); jangan buang waktu memprobe ulang.
+`/root/.hermes/.env` adalah kunci tunggal di mesin. Kebijakan satu baris untuk
+`400 API_KEY_INVALID` (kunci di-disable server-side; pernah mati mendadak 27 Nov
+00:4x UTC setelah sukses 1 jam): **keypool → rotasi kunci; kunci tunggal → BLOCK
+dan lapor**. Jangan pernah fallback ke TTS lain. Mesin dengan keypool memang
+berisi sebagian kunci mati, jadi rotasi adalah jalur yang benar di sana — uji
+`uji-kunci-tts.py` sebelum menyimpulkan TTS mati. Jalur `/audio/speech` 9router
+rusak permanen ("No matching speaker voice"); jangan buang waktu memprobe ulang.
 
 ### Stage 2 — Offer and gather assets
 
@@ -320,7 +322,7 @@ kecuali suara — suara yang menentukan panjang dan penyesuaian waktu video.
 5. Orientasi layar (menentukan panjang maksimal) — kalau belum Anda tentukan:
    Tegak (1080×1920, untuk Reels/TikTok/Shorts, maksimal 60 detik)
    atau mendatar (1920×1080, untuk YouTube, maksimal 5 menit)?
-   Kalau tidak disebut, saya pakai mendatar.
+   Kalau tidak disebut, saya pakai tegak (9:16, 1080×1920).
 
 6. Caption dan subtitle (opsional)
    Caption di dalam video, berkas .srt untuk diunggah ke platform,
@@ -338,7 +340,7 @@ tipografinya.
 | Background music | `public/music.wav` | Optional | `scripts/make_music.py --brief "<topic mood>" --duration <seconds> --out public/music.wav` generates a bespoke bed (write a fresh brief per film), or render silent |
 | Style reference video | `assets/reference.mp4` | Optional | Search Pinterest for `motion graphics` + topic keywords (stage 3); if nothing fits, design the style yourself |
 | Supporting images (1st, 2nd, …) | `public/image-01.png`, `public/image-02.png`, … | Optional | You find suitable images online, draw them in code, or both |
-| Screen orientation | — | Asked with the script in stage 1; repeat here only if still open | Default landscape 1920×1080 → cap 300 s; portrait 1080×1920 → cap 60 s |
+| Screen orientation | — | Asked with the script in stage 1; repeat here only if still open | Default portrait 1080×1920 → cap 60 s (BITS 9:16); landscape 1920×1080 → cap 300 s only when named |
 | Captions / subtitles | burned-in or `output/<slug>.srt` | Optional, asked once | No captions; offer the `.srt` in the delivery message |
 
 The table above is for your own reference. What reaches the user is the Indonesian block. Typography is **not** asked about — that is your call in stage 4, and if the right font is not installed you download it.
@@ -347,7 +349,7 @@ The table above is for your own reference. What reaches the user is the Indonesi
 
 - **Script approval.** If the topic was ambiguous, or the script makes a structural choice the user has not seen (angle, number of points, tone), show it and wait for one confirmation before generating voice. When the brief is clear, proceed — stage 2's ask already covered the rest.
 - **Everything needed is present:** proceed without further questions. Treat user assets as the primary material. Tell the user in one line: `Semua bahan sudah lengkap. Saya mulai kerjakan.`
-- **Something is missing and unanswered:** ask exactly once, then continue with the documented default. Stage 2's list is the only ask; stage 3 never re-opens it. An unanswered orientation means landscape; unanswered music means no music; unanswered reference means you pick one. Only a missing **voiceover** with no way to generate one blocks the pipeline — everything else has a stated default.
+- **Something is missing and unanswered:** ask exactly once, then continue with the documented default. Stage 2's list is the only ask; stage 3 never re-opens it. An unanswered orientation means portrait (BITS default 9:16); unanswered music means no music; unanswered reference means you pick one. Only a missing **voiceover** with no way to generate one blocks the pipeline — everything else has a stated default.
 - **The user supplies a Pinterest URL as the reference:** do not ask again — that URL is the reference. Download it and continue.
 
   ```bash
@@ -442,7 +444,7 @@ Pilihannya:
    sendiri: latar [warna], aksen [warna], tipografi [jenis], gerak [sifat].
    Kalau Anda punya contoh tampilan yang lebih Anda suka, kirim saja.
    ```
-5. **Pick a type preset from the topic, then set it — the build fails until you do.** `src/type-presets.ts` holds eight registers (`playful-rounded`, `playful-bold`, `poster-display`, `editorial`, `archival`, `kinetic-impact`, `technical`, `handwritten`), each a display + meta + accent family with the reason it suits a topic. Read the reference's type register, choose the preset that fits the topic, and set `TYPE_PRESET`. Every family name in the table is the name the font declares (`Baloo 2`, not `Baloo2`) — a module name loads the file and then renders the fallback in silence. `node qc/type-gate.mjs` fails on an empty key, on one family carrying all three roles, on a family with no loader in `src/fonts.ts`, and on a family with no `capRatio`; a repeat in the same folder is only a note, because a rerun is the normal case. Do not keep a default: the default is what made every film look the same. If no preset fits, add one with its loader and its `capRatio`. Read the reference's type register first, then match a family to the topic's character. State the choice and reasoning in one sentence. If that font is not in the catalogue and not installed, search the internet for one that fits, download it, and verify it before writing scene code — recipe in `references/RENDER.md` §1. Never start building with a font that merely exists and then bend the design toward it; that order produces generic work.
+5. **Pick a type preset from the topic, then set it — the build fails until you do.** `src/type-presets.ts` holds eight registers (`playful-rounded`, `playful-bold`, `poster-display`, `editorial`, `archival`, `kinetic-impact`, `technical`, `handwritten`), each a display + meta + accent family with the reason it suits a topic. Read the reference's type register, choose the preset that fits the topic, and set `TYPE_PRESET`. Every family name in the table is the name the font declares (`Baloo 2`, not `Baloo2`) — a module name loads the file and then renders the fallback in silence. `node qc/type-gate.mjs` fails on an empty key, on one family carrying all three roles, on a family with no loader in `src/fonts.ts`, and on a family with no `capRatio`; a repeat in the same folder is only a note, because a rerun is the normal case. Do not keep a default: the default is what made every film look the same. If no preset fits, add one with its loader and its `capRatio` — the table is a starting point, not a cage; the gate rejects only an empty or unknown key, never a different choice. Read the reference's type register first, then match a family to the topic's character. State the choice and reasoning in one sentence. If that font is not in the catalogue and not installed, search the internet for one that fits, download it, and verify it before writing scene code — recipe in `references/RENDER.md` §1. Never start building with a font that merely exists and then bend the design toward it; that order produces generic work.
 
    ```
    Tipografi: [nama keluarga huruf] untuk [peran], karena [alasan singkat
@@ -569,6 +571,12 @@ Judul: <judul maks 100 karakter>
 
 <5–8 hashtag termasuk #Shorts>
 
+=== YouTube (hanya build 16:9)
+Judul: <judul maks 100 karakter>
+<deskripsi 2–3 baris pendek>
+
+<5–8 hashtag>
+
 === CATATAN
 - VO, musik, LUFS, sumber (blok internal, tidak pernah dibaca Buffer)
 ```
@@ -580,6 +588,7 @@ Aturan:
   nilai yang didapat, ditulis dengan kata kunci yang orang benar-benar cari → jangkar apa yang
   ada di video. 30–45 kata, satu paragraf, tanpa emoji, tanpa em dash.
 - **`# JUDUL` = kolom judul TikTok.** Maks 90 karakter. Buffer mengirimnya lewat `metadata:{tiktok:{title}}`; tag kanal dan tag rentang durasi dipasang otomatis saat draft dibuat, jadi jangan menulis tag di caption.
+- **Blok `=== YouTube` hanya untuk build mendatar (`1920×1080`, `# DURASI` > 60).** Video 9:16 tidak pernah mendapat blok itu — tiga blok saja. Alasannya struktural: pemeriksa dan Buffer menghitung blok platform, dan Shorts bukan tempat video 5 menit.
 - **Hashtag 5–8 baris sendiri:** 2–3 topik besar, 2–3 spesifik, 1 tag channel
   (`#bitsstyle` / `#bitscoid` / `#bitsliving`), tambah `#Shorts` khusus blok YouTube.
 - **DILARANG di blok platform:** CTA apa pun ("Hubungi kami", "link di bio", "follow untuk
