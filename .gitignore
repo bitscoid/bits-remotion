@@ -8,3 +8,6 @@ assets/
 *.mp4
 *.srt
 .DS_Store
+
+# Environment/.env
+.env

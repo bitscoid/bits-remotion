@@ -31,14 +31,14 @@ The output is an **MP4 (H.264 + AAC, 30 fps, constant frame rate)** whose length
 | Portrait `1080×1920` | **60 s** | Reels / TikTok / Shorts |
 | Landscape `1920×1080` | **300 s** (5 min) | YouTube explainer |
 
-Longer only when you ask. Orientation is chosen in stage 1, before the script is written, because it sets the cap; a supplied reference must match that orientation and never changes it. Without an answer it asks once, then defaults to **1920×1080** landscape.
+Longer only when you ask. Orientation is chosen in stage 1, before the script is written, because it sets the cap; a supplied reference must match that orientation and never changes it. Without an answer it asks once, then defaults to **9:16 portrait (`1080×1920`)**.
 
 ---
 
 ## 🚀 Quick start
 
 ```bash
-# 1. install into your agent's skill directory
+# 1. clone into your agent's skills directory (example: opencode; Claude Code uses ~/.claude/skills/)
 git clone https://github.com/bitscoid/bits-remotion.git \
   ~/.config/opencode/skills/bits-remotion
 
@@ -52,6 +52,8 @@ bash <skill>/scaffold/scripts/setup-shared-browser.sh
 ```
 
 That's the whole interface. No config file, no CLI flags, no build step. The full environment probe — ASR, fonts, network, API key — is `references/RENDER.md` §1.
+
+**Shared rules dependency.** This skill points to the shared BITS rules in the `bits-video-produksi` skill (`references/aturan-bersama.md` §1–14, `references/pembagian-aturan.md`, `references/gaya-explainers.md`). Install that skill alongside this one so those references resolve.
 
 ---
 
