@@ -9,7 +9,7 @@
  * gate does.
  *
  * Read the topic's register first (stage 4), pick the preset, and say which one
- * in the delivery message. `qc/type-gate.mjs` fails on an empty or unknown key.
+ * in the delivery message. `qc/type_gate.mjs` fails on an empty or unknown key.
  *
  * Adding a preset is safe: append an entry, then point `fonts.ts` at its
  * families. Nothing else assumes a specific face.
@@ -43,13 +43,13 @@ export const PRESETS = {
 
   /** Warmer and bolder than playful-rounded; still soft. */
   'playful-bold': {
-    display: 'Baloo Two',
+    display: 'Quicksand',
     displayWeight: 700,
     meta: 'Nunito',
     metaWeight: 700,
     accent: 'Patrick Hand',
     accentWeight: 400,
-    capRatio: {'Baloo Two': 0.69, Nunito: 0.71, 'Patrick Hand': 0.68},
+    capRatio: {Quicksand: 0.70, Nunito: 0.71, 'Patrick Hand': 0.68},
     when: 'an energetic topic that still wants warmth: fitness, productivity, how-to',
   },
 

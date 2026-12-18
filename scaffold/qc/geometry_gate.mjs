@@ -8,7 +8,7 @@
  * a deliberate choice is a reason to fix the scene or to keep it and say why.
  * Pass `--report` to always exit 0 and only print.
  *
- *   node qc/geometry-gate.mjs
+ *   node qc/geometry_gate.mjs
  *
  * Requires `node qc/make-player-host.mjs` first.
  *

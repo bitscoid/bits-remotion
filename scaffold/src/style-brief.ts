@@ -24,7 +24,7 @@ export const STYLE = {
    *
    * Why: a scaffold that shipped one pairing produced that pairing on every
    * topic, because keeping the default is the cheapest path. The preset is
-   * required and `qc/type-gate.mjs` fails until it is set.
+   * required and `qc/type_gate.mjs` fails until it is set.
    */
   type: {
     get displayFamily() {

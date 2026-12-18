@@ -118,8 +118,10 @@ node qc/make-player-host.mjs
 npx remotion render src/index.ts portrait work/render-raw.mp4 --concurrency=8
 ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
   -c:v copy -c:a aac -b:a 192k -ar 48000 output/kenapa-kopi-bikin-ngantuk.mp4
-node qc/safe-band-check.mjs        # box constants match the sources, no browser
-node qc/sync-gate.mjs && node qc/geometry-gate.mjs
+node qc/type_gate.mjs              # preset chosen + resolvable
+node qc/three_gate.mjs             # Three.js actually rendered
+node qc/safe_band.mjs        # box constants match the sources, no browser
+node qc/sync_gate.mjs && node qc/geometry_gate.mjs
 ```
 
 | Path | What it is |
@@ -242,9 +244,11 @@ tiga-mitos-otak/
 ├── qc/
 │   ├── player-entry.tsx    the in-page harness
 │   ├── make-player-host.mjs
-│   ├── sync-gate.mjs       proves text appears after its word
-│   ├── geometry-gate.mjs   edge, portrait box, read line, title-safe, cap height, collision
-│   ├── safe-band-check.mjs asserts the box and rail (no browser)
+│   ├── sync_gate.mjs       proves text appears after its word
+│   ├── geometry_gate.mjs   edge, portrait box, read line, title-safe, cap height, collision
+│   ├── type_gate.mjs       fails until a type preset is chosen
+│   ├── three_gate.mjs      fails until Three.js is rendered
+│   ├── safe_band.mjs asserts the box and rail (no browser)
 │   └── sync-cases.json     optional extra cases
 ├── audio/
 │   ├── voiceover.wav       narration, 48 kHz mono — the timing source

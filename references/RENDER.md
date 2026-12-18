@@ -129,7 +129,7 @@ each a display + meta + accent triple with the reason it suits a topic:
 | Preset | Display | Meta | Accent | When |
 |---|---|---|---|---|
 | `playful-rounded` | Fredoka | JetBrains Mono | Caveat | food, habits, kids, everyday science |
-| `playful-bold` | Baloo 2 | Nunito | Patrick Hand | fitness, productivity, how-to |
+| `playful-bold` | Quicksand | Nunito | Patrick Hand | fitness, productivity, how-to |
 | `poster-display` | Shrikhand | Poppins | Caveat | culture, music, opinion |
 | `editorial` | Fraunces | JetBrains Mono | Caveat | essay, history, analysis |
 | `archival` | Libre Caslon | Space Mono | Kalam | financial, legal, historical |
@@ -137,7 +137,7 @@ each a display + meta + accent triple with the reason it suits a topic:
 | `technical` | Space Grotesk | IBM Plex Mono | Kalam | systems, code, data |
 | `handwritten` | Caveat | Nunito | Indie Flower | first-person, reflective |
 
-Set `TYPE_PRESET` in that file. `node qc/type-gate.mjs` fails on an empty key, on one family
+Set `TYPE_PRESET` in that file. `node qc/type_gate.mjs` fails on an empty key, on one family
 carrying all three roles, on a family `src/fonts.ts` cannot load, and on a family with no
 `capRatio` — because a default that ships in the file becomes the pairing on every topic.
 Measured on this scaffold: before the gate existed, every film produced Inter + JetBrains Mono
@@ -145,17 +145,12 @@ regardless of subject. With two presets rendered from the same template, a visio
 one as "editorial serif, warm, literary" and the other as "ultra-condensed, punchy, tabloid".
 
 **A family name is the name the font declares, not the file or the module name.** Every preset
-in this scaffold uses the family name its `@remotion/google-fonts` loader reports — `Baloo Two`,
-`Space Grotesk`, `Space Mono`, `IBM Plex Mono`, `Libre Caslon Text`, `Patrick Hand`,
+in this scaffold uses the family name its `@remotion/google-fonts` loader reports — `Fredoka`,
+`Quicksand`, `Space Grotesk`, `Space Mono`, `IBM Plex Mono`, `Libre Caslon Text`, `Patrick Hand`,
 `Indie Flower` — because that is the string the loader registers with CSS and what the renderer
-matches against. One alias is worth knowing: Google Fonts and CSS call that family `Baloo 2`
-(the name in the table above and in the other BITS skills), while the `Baloo2` loader module
-reports it as `Baloo Two`; this scaffold uses `Baloo Two` in `src/type-presets.ts` and
-`src/fonts.ts` because that is the name the loader actually registers. Using `Baloo 2` with
-that loader, or `Baloo Two` with a plain Google Fonts stylesheet, type-checks, loads the file,
-and then renders the fallback in silence.
-`src/fonts.ts` throws on a mismatch between its `LOADERS` key and the family the loader reports,
-and the gate refuses a loader key that no preset's family matches.
+matches against. The same names are used in the other three BITS skills. `src/fonts.ts` throws
+on a mismatch between its `LOADERS` key and the family the loader reports, and the gate refuses
+a loader key that no preset's family matches.
 
 If no preset fits the topic, add one to `src/type-presets.ts`, its loader to `src/fonts.ts`
 (keyed by the declared family), and its `capRatio` — the geometry gate reads the ratios from
@@ -164,7 +159,7 @@ that file and has no table of its own. Nothing else hardcodes a face.
 | Mood / style | Families | Notes |
 |---|---|---|
 | Modern, neutral, UI-like | Inter, Montserrat, Manrope, DM Sans, Figtree, Poppins | Safe for narration and body |
-| Playful, doodle, rounded | Baloo 2, Fredoka, Quicksand, Nunito, Gochi Hand | Light topics, children/youth |
+| Playful, doodle, rounded | Quicksand, Fredoka, Nunito, Gochi Hand | Light topics, children/youth |
 | Handwriting, annotation | Caveat, Patrick Hand, Indie Flower, Kalam | Annotation accents — the accent role, never body |
 | Elegant / retro script | Pacifico, Dancing Script, Shrikhand | Wordmarks, casual headlines — rarely body |
 | Impact, kinetic type | Bebas Neue, Anton, Archivo Black, Oswald, Archivo, Unbounded, Syne | Big keywords, hooks, statistics |
@@ -193,6 +188,16 @@ with `@remotion/fonts`, then `measureText` — a silent fallback to a system fac
 failure, and it changes every measured width.
 
 ## 2. The render pipeline
+
+### Three.js — required in every film
+
+Every BITS Remotion project renders at least one real Three.js scene. The scaffold ships
+`three` + `@remotion/three` in `package.json` and `src/SceneThree.tsx` (`beat.shape = 'three'`)
+with a `<ThreeCanvas>` and `THREE` objects; replace the placeholder object/camera with a form
+born from the topic. `node qc/three_gate.mjs` fails when the dependencies are missing, no `src/`
+file imports `three`, or no file uses `THREE.*` and renders `<ThreeCanvas>` — an import alone
+does not count. Text that must be measured by the sync/geometry gates stays DOM text over the
+canvas (`data-qc`), not painted inside WebGL.
 
 Every frame is a pure function of the frame number: `useCurrentFrame()` inside a React
 component, rendered by headless Chrome, encoded by ffmpeg.
@@ -615,11 +620,11 @@ Two routes were measured:
 | `remotion still` per sample | 19.4 s cold, 6.4 s warm | too slow for 20 samples |
 | `@remotion/player` in a headless page + `seekTo` + DOM query | **251 ms per sample** | use this |
 
-The scaffold ships this as `qc/make-player-host.mjs` + `qc/sync-gate.mjs`:
+The scaffold ships this as `qc/make-player-host.mjs` + `qc/sync_gate.mjs`:
 
 ```bash
 node qc/make-player-host.mjs          # writes work/player-host.html
-node qc/sync-gate.mjs                 # derived keywords + optional extras
+node qc/sync_gate.mjs                 # derived keywords + optional extras
 ```
 
 The keywords come from `src/cue.ts` through the bundled page, so the gate can never check a

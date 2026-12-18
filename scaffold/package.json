@@ -9,21 +9,25 @@
     "still": "npm run siapkan && remotion still src/index.ts"
   },
   "dependencies": {
+    "@react-three/fiber": "8.17.10",
     "@remotion/cli": "4.0.545",
     "@remotion/fonts": "4.0.545",
     "@remotion/google-fonts": "4.0.545",
     "@remotion/layout-utils": "4.0.545",
     "@remotion/player": "4.0.545",
+    "@remotion/three": "4.0.545",
     "@remotion/transitions": "4.0.545",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "remotion": "4.0.545"
+    "remotion": "4.0.545",
+    "three": "0.171.0"
   },
   "devDependencies": {
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "esbuild": "0.28.2",
     "puppeteer-core": "25.13.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@types/three": "0.171.0"
   }
 }

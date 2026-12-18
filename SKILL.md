@@ -1,6 +1,6 @@
 ---
 name: bits-remotion
-description: Creates finished motion-graphics explainer videos (MP4, H.264 + AAC, 30 fps) from a single topic, rendered with Remotion (React + headless Chrome via `npx remotion render`). Pick this one when the animation is a typed React composition with `<Sequence>`, `useCurrentFrame()` and the `@remotion/*` packages, or when the project should live in a TypeScript codebase. Duration follows the voiceover, capped by orientation — 60 seconds for portrait (Reels/TikTok/Shorts), 5 minutes for landscape (YouTube) — and longer only when the user asks. The agent decides orientation with the script, writes the voiceover script first, then offers and gathers assets (recorded voiceover, supporting images, style reference video, background music), synchronises everything, renders the MP4, and verifies the duration from the exported file. Trigger this skill whenever the user wants a motion graphic, an animated explainer, kinetic typography, or a short explainer video about any topic — including phrases like "make a motion graphic about ...", "short explainer video" — or hands over audio, images, or a reference video to be turned into a video, even if the skill is never named. All communication with the user is in Indonesian; every document in this skill is in English.
+description: Creates finished motion-graphics videos — kinetic typography by default, or an explainer — (MP4, H.264 + AAC, 30 fps) from a single topic, rendered with Remotion (React + headless Chrome via `npx remotion render`). Pick this one when the animation is a typed React composition with `<Sequence>`, `useCurrentFrame()` and the `@remotion/*` packages, or when the project should live in a TypeScript codebase. Duration follows the voiceover, capped by orientation — 60 seconds for portrait (Reels/TikTok/Shorts), 5 minutes for landscape (YouTube) — and longer only when the user asks. The agent decides orientation with the script, writes the voiceover script first, then offers and gathers assets (recorded voiceover, supporting images, style reference video, background music), synchronises everything, renders the MP4, and verifies the duration from the exported file. Trigger this skill whenever the user wants a motion graphic, an animated explainer, kinetic typography, or a short explainer video about any topic — including phrases like "make a motion graphic about ...", "short explainer video" — or hands over audio, images, or a reference video to be turned into a video, even if the skill is never named. All communication with the user is in Indonesian; every document in this skill is in English.
 ---
 
 # BITS Motion Graphics — Remotion
@@ -15,23 +15,14 @@ Two homes, one test. A rule any engine can violate, whose number is the same on 
 
 ## Job types
 
-The six BITS job types are defined once in `bits-video-produksi: references/aturan-bersama.md` §13. This pipeline serves two of them; the other four need a music-driven, no-VO pipeline this skill does not carry, so they route to the skill that has one.
+The two BITS job types are defined once in `bits-video-produksi: references/aturan-bersama.md` §13: **kinetic typography (default)** and **explainer**. This pipeline serves both with the same narrated workflow (VO + word timing + captions); there are no other job types.
 
 | Type | This skill |
 |---|---|
-| Explainer | **yes** — the default pipeline: VO + word timing + captions |
-| Kinetic typography | **yes** — same narrated pipeline (VO + word timing), the text is the subject; music-only lyrics are a no-VO job, so `bits-bang-motion` |
-| Opener / product promo | no — `bits-bang-motion` |
-| Bumper / ident / logo sting | no — `bits-bang-motion` |
-| Intro / outro | no — `bits-bang-motion` |
-| Title / lower third | no — `bits-bang-motion` |
+| Kinetic typography — default | **yes** — the default pipeline: VO + word timing + captions, the text is the subject |
+| Explainer | **yes** — facts, entities, changing viewpoint; the same narrated pipeline |
 
-Explainer styles are shared vocabulary too: the six explainer styles and ten
-visual directions are defined once in `bits-video-produksi: references/aturan-bersama.md`
-§14. This skill has no HTML starter (that lives in `bits-bang-motion`); the
-style is the design direction you take into the choices in `references/GUIDE.md`.
-Pick one style for the topic and one visual direction, never repeat the same
-direction two videos running.
+A visual direction is not a fixed style. Read `bits-video-produksi: references/aturan-bersama.md` §14: it is composed per film from axes and may be any combination that fits the topic; the full inspiration catalogue is `bits-video-produksi: references/gaya-explainers.md`. There are no starter templates here — design from the architecture and the topic, never copy a scaffold's look.
 
 ## Never split this workflow across agents
 
@@ -173,14 +164,15 @@ tiga-mitos-otak/
 │   ├── cue.ts              CUE, derived from audio/words.json
 │   ├── style-brief.ts      STYLE — the ten-line brief
 │   ├── fonts.ts            loads the chosen preset's three faces at import time
-│   └── type-presets.ts     the eight registers; read by fonts.ts and qc/type-gate.mjs
+│   └── type-presets.ts     the eight registers; read by fonts.ts and qc/type_gate.mjs
 ├── qc/
 │   ├── player-entry.tsx      the in-page harness
 │   ├── make-player-host.mjs  bundles the harness into work/
-│   ├── sync-gate.mjs         proves text appears after its word
-│   ├── geometry-gate.mjs     safe area, cap height, collision
-│   ├── safe-band-check.mjs   asserts the portrait box, no browser
-│   ├── type-gate.mjs         fails until a type preset is chosen
+│   ├── sync_gate.mjs         proves text appears after its word
+│   ├── geometry_gate.mjs     safe area, cap height, collision
+│   ├── safe_band.mjs   asserts the portrait box, no browser
+│   ├── type_gate.mjs         fails until a type preset is chosen
+│   ├── three_gate.mjs        fails until Three.js is actually rendered
 │   ├── cek.py                black/freeze frames + loudness, from the exported MP4
 │   └── sync-cases.json       optional extra cases (keywords come from cue.ts)
 ├── audio/
@@ -262,6 +254,13 @@ Tool configuration the Remotion pipeline needs — `package.json`, `tsconfig.jso
 | Script | Does |
 |---|---|
 | `scripts/make_music.py` | synthesises the background bed — duration, 48 kHz stereo WAV, peak −6 dBFS. **Required: `--brief`**, free text describing the topic's musical mood; the brief decides scale, chord progression, timbre family, bass motion, arpeggio density, texture and tempo, and seeds the randomness. Optional `--tempo`, `--seed`. See `references/RENDER.md` §8 |
+| `scripts/tts-gemini.py` | `script.txt` → `audio/voiceover.wav` through Gemini TTS (`GEMINI_API_KEY`; voice + style are annotations, the script is sent verbatim) |
+| `scripts/asr-words.py` | `audio/voiceover.wav` → `audio/words.json` per-word timings (faster-whisper, aligned to `script.txt` spelling) |
+| `scripts/image-gen.py` | generate a supporting image through the model fallback chain; always PNG, records model + attempts in `work/image-meta.json` |
+| `scripts/chip-centring.py` | measure two-axis text centring inside a chip/badge/card from finished frame pixels |
+| `scripts/vo-pauses.html` | browser tool for per-pause voiceover alignment without ffmpeg/Python dependencies |
+| `scripts/kepala-ekspresi.py` | generate a character head → happy/worried/shocked + blink variants (optional asset helper) |
+| `scripts/make-cues.mjs` | `audio/words.json` → `audio/cues.js` (`window.CUES`) for browser-timeline builds |
 
 ## Workflow
 
@@ -477,7 +476,7 @@ Pilihannya:
    sendiri: latar [warna], aksen [warna], tipografi [jenis], gerak [sifat].
    Kalau Anda punya contoh tampilan yang lebih Anda suka, kirim saja.
    ```
-5. **Pick a type preset from the topic, then set it — the build fails until you do.** `src/type-presets.ts` holds eight registers (`playful-rounded`, `playful-bold`, `poster-display`, `editorial`, `archival`, `kinetic-impact`, `technical`, `handwritten`), each a display + meta + accent family with the reason it suits a topic. Read the reference's type register, choose the preset that fits the topic, and set `TYPE_PRESET`. Every family name in the table is the name the font declares; the one alias to know is `Baloo 2` — the Google Fonts/CSS name used by the table, the other skills, and HyperFrames — which the `@remotion/google-fonts/Baloo2` loader registered here reports as `Baloo Two`, so the scaffold's `src/type-presets.ts` and `src/fonts.ts` use `Baloo Two` (`references/RENDER.md` §1). A file or module name (`Baloo2`) is never a family name: it loads the font and then renders the fallback in silence. `node qc/type-gate.mjs` fails on an empty key, on one family carrying all three roles, on a family with no loader in `src/fonts.ts`, and on a family with no `capRatio`; a repeat in the same folder is only a note, because a rerun is the normal case. Why this skill has a preset gate and `bits-motion`/`bits-bang-motion` do not: `bits-video-produksi: references/aturan-bersama.md` §8. Do not keep a default: the default is what made every film look the same. If no preset fits, add one with its loader and its `capRatio` — the table is a starting point, not a cage; the gate rejects only an empty or unknown key, never a different choice. Read the reference's type register first, then match a family to the topic's character. State the choice and reasoning in one sentence. If that font is not in the catalogue and not installed, search the internet for one that fits, download it, and verify it before writing scene code — recipe in `references/RENDER.md` §1. Never start building with a font that merely exists and then bend the design toward it; that order produces generic work.
+5. **Pick a type preset from the topic, then set it — the build fails until you do.** `src/type-presets.ts` holds eight registers (`playful-rounded`, `playful-bold`, `poster-display`, `editorial`, `archival`, `kinetic-impact`, `technical`, `handwritten`), each a display + meta + accent family with the reason it suits a topic. Read the reference's type register, choose the preset that fits the topic, and set `TYPE_PRESET`. Every family name in the table is the name the font declares — the same eight registers and families as the other three BITS skills, with the same `capRatio` data and no per-engine aliases. A file or module name (`SpaceGrotesk` instead of `Space Grotesk`) is never a family name: it loads the font and then renders the fallback in silence. `node qc/type_gate.mjs` fails on an empty key, on one family carrying all three roles, on a family with no loader in `src/fonts.ts`, and on a family with no `capRatio`; a repeat in the same folder is only a note, because a rerun is the normal case. Why this skill has a preset gate and `bits-motion`/`bits-bang-motion` do not: `bits-video-produksi: references/aturan-bersama.md` §8. Do not keep a default: the default is what made every film look the same. If no preset fits, add one with its loader and its `capRatio` — the table is a starting point, not a cage; the gate rejects only an empty or unknown key, never a different choice. Read the reference's type register first, then match a family to the topic's character. State the choice and reasoning in one sentence. If that font is not in the catalogue and not installed, search the internet for one that fits, download it, and verify it before writing scene code — recipe in `references/RENDER.md` §1. Never start building with a font that merely exists and then bend the design toward it; that order produces generic work.
 
    ```
    Tipografi: [nama keluarga huruf] untuk [peran], karena [alasan singkat
@@ -524,7 +523,9 @@ Read both reference documents before building anything:
 - `references/RENDER.md` — environment check, fonts, the Remotion pipeline, ffmpeg commands, verification.
 - `references/CRAFT.md` — curve per role, the carrier contract for scene handoffs, and the review flags.
 
-**Write QC checks yourself** when you need them. The rules are already complete in prose: safe area, two-tier cap height, WCAG contrast, text collision (coverage), and repetition patterns — all in `GUIDE.md` §2 and `RENDER.md` §7. The scaffold ships the gates (`qc/sync-gate.mjs`, `qc/geometry-gate.mjs`, `qc/safe-band-check.mjs`); extend them against your own `data-qc` roles. Tag paint that may bleed with `data-qc="deco"` (or `background`/`bleed`) so the portrait band skips it while the 4% edge still applies.
+**Three.js is required on every film.** The scaffold ships `three`, `@remotion/three`, and one working shape `SceneThree.tsx` (`beat.shape = 'three'`) that renders a real `<ThreeCanvas>` with `THREE` objects. Keep or replace it so at least one beat carries a genuine 3D scene driven by the topic; `node qc/three_gate.mjs` fails when the dependency is missing or no rendered file imports `three` and draws `<ThreeCanvas>` / `THREE.*`.
+
+**Write QC checks yourself** when you need them. The rules are already complete in prose: safe area, two-tier cap height, WCAG contrast, text collision (coverage), and repetition patterns — all in `GUIDE.md` §2 and `RENDER.md` §7. The scaffold ships the gates (`qc/sync_gate.mjs`, `qc/geometry_gate.mjs`, `qc/safe_band.mjs`, `qc/type_gate.mjs`, `qc/three_gate.mjs`); extend them against your own `data-qc` roles. Tag paint that may bleed with `data-qc="deco"` (or `background`/`bleed`) so the portrait band skips it while the 4% edge still applies.
 
 Two checks are not optional because they protect the file itself, and both catch failures that look fine on screen:
 - **frame count equals `DUR × 30`** in the exported file (`RENDER.md` §7) — a truncated render passes every visual check;
@@ -534,13 +535,14 @@ Two checks are not optional because they protect the file itself, and both catch
 cp -r <skill>/scaffold/. .                          # once per project
 npm install
 bash scripts/setup-shared-browser.sh                # once per machine, shares one browser
-node qc/type-gate.mjs                              # fails until a preset is set
+node qc/type_gate.mjs                              # fails until a preset is set
+node qc/three_gate.mjs                             # fails until Three.js is rendered
 node qc/make-player-host.mjs                       # reads src/cue.ts; add --orientation=landscape for landscape
 mkdir -p output work
 npx remotion render src/index.ts portrait work/render-raw.mp4 --concurrency=8
 ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
   -c:v copy -c:a aac -b:a 192k -ar 48000 output/tiga-mitos-otak.mp4
-node qc/sync-gate.mjs && node qc/geometry-gate.mjs
+node qc/sync_gate.mjs && node qc/geometry_gate.mjs
 python3 qc/cek.py output/<slug>.mp4                 # black + freeze + loudness, from the file
 ```
 

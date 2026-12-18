@@ -15,7 +15,7 @@
  *
  * Run `node qc/make-player-host.mjs` first; it writes work/player-host.html.
  *
- *   node qc/sync-gate.mjs
+ *   node qc/sync_gate.mjs
  */
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';

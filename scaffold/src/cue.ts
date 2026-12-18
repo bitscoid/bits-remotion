@@ -36,7 +36,7 @@ export type Beat = {
    */
   annotation: string;
   /**
-   * Which example shape this beat uses: 'word' | 'stack' | 'figure'.
+   * Which example shape this beat uses: 'word' | 'stack' | 'figure' | 'three'.
    *
    * Default 'word'. A film whose beats are all 'word' is the template this
    * scaffold used to guarantee — mix the shapes when the content allows, or
@@ -44,7 +44,7 @@ export type Beat = {
    *
    * Set it in `audio/words.json` per segment as `shape`.
    */
-  shape: 'word' | 'stack' | 'figure';
+  shape: 'word' | 'stack' | 'figure' | 'three';
   /**
    * OPTIONAL metainformation. A scene index, a chapter name, a source.
    *
@@ -66,8 +66,8 @@ type Segment = {
   keyword?: string;
   /** Optional handwritten aside, drawn in the accent family. */
   annotation?: string;
-  /** 'word' | 'stack' | 'figure' — which example shape this beat uses. */
-  shape?: 'word' | 'stack' | 'figure';
+  /** 'word' | 'stack' | 'figure' | 'three' — which example shape this beat uses. */
+  shape?: 'word' | 'stack' | 'figure' | 'three';
   /** Optional label; omit it and nothing is drawn. */
   label?: string;
   words: {word: string; start: number; end: number}[];

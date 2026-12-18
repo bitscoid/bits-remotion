@@ -3,6 +3,7 @@ import React from 'react';
 import {Scene} from './Scene';
 import {SceneFigure} from './SceneFigure';
 import {SceneStack} from './SceneStack';
+import {SceneThree} from './SceneThree';
 import {CUE, VO_DELAY} from './cue';
 import {MUSIC, STYLE} from './style-brief';
 
@@ -98,10 +99,13 @@ export const Timeline: React.FC = () => {
           word   — a word on an accent field          (Scene.tsx)
           stack  — lines stacked, a rule draws itself (SceneStack.tsx)
           figure — no word, a code-built figure       (SceneFigure.tsx)
+          three  — a Three.js 3D scene                (SceneThree.tsx)
 
-        Write a fourth when the content wants one: add the file, add the case
-        here, add the key to `Beat['shape']`. Mixing shapes inside a film is the
-        default behaviour, not an advanced option.
+        Three.js is required on every film (`qc/three_gate.mjs`): keep or
+        replace the `three` shape so at least one beat renders a real
+        <ThreeCanvas>. Write another shape whenever the content wants one: add
+        the file, add the case here, add the key to `Beat['shape']`. Mixing
+        shapes inside a film is the default behaviour, not an advanced option.
       */}
       {beats.map(({beat, from, duration}) => (
         <Sequence key={beat.id} from={from} durationInFrames={duration}>
@@ -109,6 +113,8 @@ export const Timeline: React.FC = () => {
             <SceneStack beat={beat} />
           ) : beat.shape === 'figure' ? (
             <SceneFigure beat={beat} />
+          ) : beat.shape === 'three' ? (
+            <SceneThree beat={beat} />
           ) : (
             <Scene beat={beat} />
           )}

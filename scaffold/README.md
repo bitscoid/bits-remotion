@@ -28,11 +28,11 @@ What each file is:
 | `src/type-presets.ts` | the eight type registers; set `TYPE_PRESET` here |
 | `src/style-brief.ts` | `STYLE` — the ten-line brief; reads its families from the preset |
 | `qc/make-player-host.mjs` | bundles the Player host into `work/` |
-| `qc/type-gate.mjs` | fails until a register is chosen, loadable and measurable |
+| `qc/type_gate.mjs` | fails until a register is chosen, loadable and measurable |
 | `qc/player-entry.tsx` | exposes `window.__ready` and `window.__seekTo(s)` |
-| `qc/sync-gate.mjs` | proves each text appears at its word and not before |
-| `qc/geometry-gate.mjs` | edge, portrait content box, action rail, read line, landscape title-safe, cap height, collision; cap ratios come from `src/type-presets.ts` |
-| `qc/safe-band-check.mjs` | asserts the box and rail in the gate match their sources — runs in ms, no browser |
+| `qc/sync_gate.mjs` | proves each text appears at its word and not before |
+| `qc/geometry_gate.mjs` | edge, portrait content box, action rail, read line, landscape title-safe, cap height, collision; cap ratios come from `src/type-presets.ts` |
+| `qc/safe_band.mjs` | asserts the box and rail in the gate match their sources — runs in ms, no browser |
 | `qc/sync-cases.json` | optional extra cases; the derived keywords always run |
 
 `qc/sync-cases.json` ships as `[]` on purpose. The keywords the composition draws
@@ -50,11 +50,11 @@ on a specific spoken word.
 ## The type register
 
 Set `TYPE_PRESET` in `src/type-presets.ts` — it ships empty, and both the build and
-`qc/type-gate.mjs` stop until it is set. Each preset names three families, their weights and
+`qc/type_gate.mjs` stop until it is set. Each preset names three families, their weights and
 their cap ratios; `src/fonts.ts` loads exactly those three.
 
-Family names are the names the fonts declare, not the modules that load them: the `Baloo2`
-module registers `Baloo Two`. A mismatch falls back silently, so `src/fonts.ts` throws when its
+Family names are the names the fonts declare, not the modules that load them: the `SpaceGrotesk`
+module registers `Space Grotesk`. A mismatch falls back silently, so `src/fonts.ts` throws when its
 `LOADERS` key disagrees with the family the loader reports, and the gate refuses a key no
 preset uses. Adding a preset means an entry here, a loader there, and a `capRatio` — the
 geometry gate has no ratio table of its own.
@@ -63,6 +63,10 @@ Pass `--orientation=landscape` to `qc/make-player-host.mjs` for a landscape film
 matching `<Composition>` instead of the first one in `Root.tsx`. The geometry gate reads the
 frame size from the same query, so a landscape film skips the portrait platform band and is
 measured on the frame it will actually render — 4% edge, 10% title-safe for readable text.
+
+Three.js is required: `src/SceneThree.tsx` renders a `<ThreeCanvas>` (`beat.shape = 'three'`) and
+`qc/three_gate.mjs` fails until `src/` imports `three`, uses `THREE.*` and draws `<ThreeCanvas>`.
+`npm install` pulls `three` and `@remotion/three`; replace the example object with the topic's form.
 
 The portrait content box is 13% top, 20% bottom, 5% on both sides — `x 54..1026,
 y 250..1536` on 1080×1920 (972×1286, 60% of the frame), horizontally centred, readable text

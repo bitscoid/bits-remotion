@@ -16,7 +16,7 @@
  * `waitUntilDone`, not a promise.
  */
 import {loadFont as loadFredoka} from '@remotion/google-fonts/Fredoka';
-import {loadFont as loadBaloo} from '@remotion/google-fonts/Baloo2';
+import {loadFont as loadQuicksand} from '@remotion/google-fonts/Quicksand';
 import {loadFont as loadShrikhand} from '@remotion/google-fonts/Shrikhand';
 import {loadFont as loadFraunces} from '@remotion/google-fonts/Fraunces';
 import {loadFont as loadLibreCaslon} from '@remotion/google-fonts/LibreCaslonText';
@@ -44,16 +44,17 @@ type LoadedFont = {
 type Loader = (style?: string, options?: {weights?: string[]; subsets?: string[]}) => LoadedFont;
 
 /**
- * Keyed by the CSS family name, which is NOT the module name: the `Baloo2`
- * module declares `Baloo Two`, `SpaceGrotesk` declares `Space Grotesk`. Using
- * the module name here type-checks and then renders the fallback in silence,
- * because the loaded face never matches the `fontFamily` the scene asks for.
- * Each key below is the module's own `fontFamily` — verified against
+ * Keyed by the CSS family name, which is NOT the module name: the
+ * `SpaceGrotesk` module declares `Space Grotesk`, `LibreCaslonText` declares
+ * `Libre Caslon Text`. Using the module name here type-checks and then renders
+ * the fallback in silence, because the loaded face never matches the
+ * `fontFamily` the scene asks for. Each key below is the module's own
+ * `fontFamily` — verified against
  * `@remotion/google-fonts@4.0.545/dist/cjs/<Module>.js`.
  */
 const LOADERS = {
   Fredoka: loadFredoka,
-  'Baloo Two': loadBaloo,
+  Quicksand: loadQuicksand,
   Shrikhand: loadShrikhand,
   Fraunces: loadFraunces,
   'Libre Caslon Text': loadLibreCaslon,

@@ -1,7 +1,7 @@
 /**
- * Asserts the portrait content box in geometry-gate.mjs. No browser needed.
+ * Asserts the portrait content box in geometry_gate.mjs. No browser needed.
  *
- *   node qc/safe-band-check.mjs
+ *   node qc/safe_band.mjs
  *
  * Organic short-form only. See GUIDE.md §2 for the numbers and the sources.
  */

@@ -2,7 +2,7 @@
  * The type gate. Fails until a preset is chosen, and when the chosen preset
  * names a family the build cannot actually render.
  *
- *   node qc/type-gate.mjs
+ *   node qc/type_gate.mjs
  *
  * Why this exists: the scaffold used to ship one pairing (Inter + JetBrains
  * Mono), and every film from it used that pairing regardless of topic. A list of
@@ -14,8 +14,8 @@
  *   2. the chosen preset puts one family in more than one role
  *   3. the chosen preset names a family that `src/fonts.ts` has no LOADERS entry
  *      for, or that has no `capRatio`. Both render the fallback in silence —
- *      the module name is not the family name, so `Baloo2` and `Baloo Two` are
- *      different strings to CSS and only one of them is the face that loaded.
+ *      the module name is not the family name: `SpaceGrotesk` declares
+ *      `Space Grotesk`, and only the declared string matches the loaded face.
  *
  * Notes, never fails: repeating the previous run's preset in this folder. A
  * rerun is the normal case, and whether a *series* repeats itself is not
