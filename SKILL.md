@@ -531,6 +531,7 @@ Read both reference documents before building anything:
 - `references/GUIDE.md` — creative direction, typography, asset animation, transitions, **translating ideas into visuals (§5), cross-scene variation (§6)**, audio mixing.
 - `references/RENDER.md` — environment check, fonts, the Remotion pipeline, ffmpeg commands, verification.
 - `references/CRAFT.md` — curve per role, the carrier contract for scene handoffs, and the review flags.
+- `references/PREMIUM-3D.md` — built-in premium 3D recipe: PBR materials, studio environment/lighting, subtle post-processing, camera, budget and checklist (the scaffold's `SceneThree.tsx` follows it).
 
 **Three.js is required on every film.** The scaffold ships `three`, `@remotion/three`, and one working shape `SceneThree.tsx` (`beat.shape = 'three'`) that renders a real `<ThreeCanvas>` with `THREE` objects. Keep or replace it so at least one beat carries a genuine 3D scene driven by the topic; `node qc/three_gate.mjs` fails when the dependency is missing or no rendered file imports `three` and draws `<ThreeCanvas>` / `THREE.*`.
 

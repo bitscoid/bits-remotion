@@ -67,6 +67,9 @@ measured on the frame it will actually render — 4% edge, 10% title-safe for re
 Three.js is required: `src/SceneThree.tsx` renders a `<ThreeCanvas>` (`beat.shape = 'three'`) and
 `qc/three_gate.mjs` fails until `src/` imports `three`, uses `THREE.*` and draws `<ThreeCanvas>`.
 `npm install` pulls `three` and `@remotion/three`; replace the example object with the topic's form.
+`SceneThree.tsx` is the built-in premium 3D recipe in code: ACES Filmic tone mapping, sRGB
+output, a studio PMREM environment, physical metal/clearcoat material, key + rim lights and a
+slow deterministic camera move. Full look guide and checklist: `references/PREMIUM-3D.md`.
 
 The portrait content box is 13% top, 20% bottom, 5% on both sides — `x 54..1026,
 y 250..1536` on 1080×1920 (972×1286, 60% of the frame), horizontally centred, readable text
