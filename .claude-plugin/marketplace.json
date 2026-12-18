@@ -1,0 +1,35 @@
+{
+  "name": "bits-remotion",
+  "description": "BITS Remotion \u2014 an agent skill for remotion (React + TypeScript) motion graphics for kinetic typography (default) and explainer videos, with a required Three.js scene and sync/geometry/type/three gates.",
+  "owner": {
+    "name": "BITS"
+  },
+  "plugins": [
+    {
+      "name": "bits-remotion",
+      "source": "./",
+      "displayName": "BITS Remotion",
+      "description": "Remotion (React + TypeScript) motion graphics for kinetic typography (default) and explainer videos, with a required Three.js scene and sync/geometry/type/three gates.",
+      "version": "1.0.0",
+      "author": {
+        "name": "BITS",
+        "url": "https://github.com/bitscoid"
+      },
+      "homepage": "https://github.com/bitscoid/bits-remotion",
+      "license": "MIT",
+      "keywords": [
+        "motion-graphics",
+        "kinetic-typography",
+        "explainer",
+        "remotion",
+        "react",
+        "threejs",
+        "video"
+      ]
+    }
+  ],
+  "author": {
+    "name": "BITS",
+    "url": "https://github.com/bitscoid"
+  }
+}

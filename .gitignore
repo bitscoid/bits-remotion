@@ -11,3 +11,7 @@ assets/
 
 # Environment/.env
 .env
+
+# Python caches
+__pycache__/
+*.pyc

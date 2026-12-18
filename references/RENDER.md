@@ -102,8 +102,8 @@ import {measureText} from '@remotion/layout-utils'; // browser only, not in Node
 const {width} = measureText({text: 'KATA', fontFamily: 'Inter', fontSize: 110, fontWeight: '900'});
 ```
 
-Film yang butuh paket lain — `@remotion/captions`, `@remotion/lottie`, `@remotion/three`, dll. —
-menambahkan paketnya sendiri ke `package.json`; scaffold hanya membawa yang dipakai setiap film
+Movies that require other packages — `@remotion/captions`, `@remotion/lottie`, `@remotion/three`, etc. —
+added its own package to `package.json`; the scaffold only carries the ones used each film
 (fonts, layout-utils, player, transitions, google-fonts).
 
 `measureText` throws `measureText() can only be called in a browser` from a Node script.

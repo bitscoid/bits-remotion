@@ -35,25 +35,70 @@ Longer only when you ask. Orientation is chosen in stage 1, before the script is
 
 ---
 
+## 📦 Install and update
+
+`bits-remotion` follows the open **Agent Skills** layout: a folder with `SKILL.md`, `references/`, `scaffold/`, `scripts/`. Install one copy per machine into the skills directory your agent reads. All commands below are standard Git clones, so updates come from GitHub with one pull.
+
+### opencode CLI
+
+```bash
+git clone https://github.com/bitscoid/bits-remotion.git ~/.config/opencode/skills/bits-remotion
+```
+
+### Claude Code
+
+Plugin marketplace:
+
+```
+/plugin marketplace add bitscoid/bits-remotion
+/plugin install bits-remotion@bits-remotion
+```
+
+Manual install (same layout):
+
+```bash
+git clone https://github.com/bitscoid/bits-remotion.git ~/.claude/skills/bits-remotion
+```
+
+### Codex CLI
+
+```bash
+git clone https://github.com/bitscoid/bits-remotion.git ~/.codex/skills/bits-remotion
+```
+
+If your Codex setup uses a custom skills folder, clone there instead; you can also reference `SKILL.md` from `AGENTS.md`.
+
+### Gemini CLI, Cursor and other agents
+
+Clone (or copy) this folder into the skills directory your agent reads, or into the project, and reference `SKILL.md` from `GEMINI.md`, `.cursor/rules` or your system prompt.
+
+### Update from GitHub
+
+```bash
+# Git-based installs (opencode, Claude Code manual, Codex, other agents)
+git -C ~/.config/opencode/skills/bits-remotion pull --ff-only
+```
+
+Claude Code plugin: run `/plugin marketplace update bits-remotion` (then `/plugin install bits-remotion@bits-remotion` if prompted). Re-run the toolchain check after updating.
+
+### Shared rules dependency
+
+This skill points to the shared BITS rules in the `bits-video-produksi` skill (`references/aturan-bersama.md` §1–14, `references/pembagian-aturan.md`, `references/gaya-explainers.md`). Install that skill alongside this one so those references resolve.
+
 ## 🚀 Quick start
 
 ```bash
-# 1. clone into your agent's skills directory (example: opencode; Claude Code uses ~/.claude/skills/)
-git clone https://github.com/bitscoid/bits-remotion.git \
-  ~/.config/opencode/skills/bits-remotion
-
-# 2. install the browser once per machine (not once per project)
+# check Node/ffmpeg, then install the shared Remotion browser once per machine
 node -v
 ffmpeg -version | head -1
 bash <skill>/scaffold/scripts/setup-shared-browser.sh
 
-# 3. ask for a video
+# ask for a video
 "buatkan motion graphic tentang kenapa kopi bikin ngantuk"
 ```
 
 That's the whole interface. No config file, no CLI flags, no build step. The full environment probe — ASR, fonts, network, API key — is `references/RENDER.md` §1.
 
-**Shared rules dependency.** This skill points to the shared BITS rules in the `bits-video-produksi` skill (`references/aturan-bersama.md` §1–14, `references/pembagian-aturan.md`, `references/gaya-explainers.md`). Install that skill alongside this one so those references resolve.
 
 ---
 

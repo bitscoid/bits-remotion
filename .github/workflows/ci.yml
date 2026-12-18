@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python3 tests/smoke.py
+      - name: TypeScript compile
+        working-directory: scaffold
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          mkdir -p audio
+          printf '%s' '{"vo_delay":1,"segments":[{"start":0,"end":2,"text":"Halo dunia.","words":[{"word":"Halo","start":0,"end":1},{"word":"dunia.","start":1,"end":2}]}]}' > audio/words.json
+          npx tsc --noEmit
