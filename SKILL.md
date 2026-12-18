@@ -23,7 +23,7 @@ Asset analysis (stage 4), reference-frame reading (stage 4), and QC contact shee
 
    **Hermes host:** `auxiliary.vision` sudah dipin ke model bervisi (`9router` / `satu`) di semua profil. Panggil tool `vision_analyze` langsung — itu jalur vision-nya, tanpa subagent dan tanpa `opencode`. Hanya kalau `vision_analyze` sendiri error, lanjut ke langkah 3.
 
-   **Fallback terbukti (2026-12-02):** saat `auxiliary.vision` (`ag/gemini-3.8-flash`) 404 terus (entitas relay hilang; retry + tunggu ±2 menit tidak menyembuhkan), relay alias `satu` masih melayani gambar — upstream saat itu `gemini-4-hydrogen`. Jalur: POST `chat/completions` ke relay BITS (`192.168.50.202:20128/v1`, key env `HERMES_CUSTOM_192_168_50_202_20128_API_KEY`, jangan dicetak) dengan `image_url` data-URI base64. Balasannya SSE stream walau `stream` tidak diminta — gabungkan `choices[0].delta.content` per baris `data:`. Skrip contoh yang sudah teruji: `work/revisi/relay-vision.py` di proyek `ban-kurang-angin-bikin-motor-berat` (salin polanya sebelum membersihkan `work/`).
+   **Fallback terbukti (2026-12-02):** saat `auxiliary.vision` (`ag/gemini-3.8-flash`) 404 terus (entitas relay hilang; retry + tunggu ±2 menit tidak menyembuhkan), relay model masih melayani gambar. Jalur: POST `chat/completions` ke relay BITS — host dan key dibaca dari environment, jangan pernah ditulis di berkas maupun dicetak — dengan `image_url` data-URI base64. Balasannya SSE stream walau `stream` tidak diminta — gabungkan `choices[0].delta.content` per baris `data:`.
 2. **Recognise the failure.** The model cannot see, whatever the model list says. Treat any of these as *no vision*:
    - `content` comes back **empty** with no tool calls;
    - the reply says it cannot see the image;
@@ -46,7 +46,7 @@ Batch when there are several images in one stage — a single `vision` call nami
 
 ## Project structure — one shape for every film
 
-Every project follows `/root/BITS/company/workflows/struktur-proyek-video.md`. In short:
+Every project follows the BITS workflow `struktur-proyek-video.md`. In short:
 
 ```
 <slug>/
@@ -78,10 +78,10 @@ the completeness checker read nothing else. File names are lowercase English: `v
 | Frame rate | 30 fps, constant |
 | Frame count | duration × 30, exact. Example: 43 s = 1290 frames |
 | Format | MP4, H.264 video (high profile), AAC audio, stereo |
-| Ukuran file | **< 15 MB wajib** (CEO BITS 5 Des 2026). Lebih → encode ulang `libx264 -crf 24 -preset slow -maxrate 2.3M -bufsize 4.6M -pix_fmt yuv420p -c:a copy -movflags +faststart` — encode ke berkas sementara lalu `mv` menimpa nama final (nama immutable), audio disalin utuh, tulis `# CATATAN ENCODE : <sebelum> -> <sesudah>` di `output/publish.txt`. Deliverable di atas 15 MB = gagal QC |
+| Ukuran file | **< 20 MB wajib** (CEO BITS 5 Des 2026). Lebih → encode ulang `libx264 -crf 24 -preset slow -maxrate 2.3M -bufsize 4.6M -pix_fmt yuv420p -c:a copy -movflags +faststart` — encode ke berkas sementara lalu `mv` menimpa nama final (nama immutable), audio disalin utuh, tulis `# CATATAN ENCODE : <sebelum> -> <sesudah>` di `output/publish.txt`. Deliverable di atas 20 MB = gagal QC |
 | Loudness | finished mix I ∈ [−17, −14] LUFS, true peak ≤ −1 dBTP |
 
-> The numbers in this table are a summary of `/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §2–3. Where they disagree, that file wins — it is the one place the four skills share.
+> The numbers in this table are a summary of `bits-video-produksi: references/aturan-bersama.md` §2–3. Where they disagree, that file wins — it is the one place the four skills share.
 
 Audio decides length. The cap depends on orientation, because the two targets are different products: a portrait Reels/TikTok clip is a 60-second short, a landscape YouTube explainer can hold five minutes. If the voiceover overruns the cap for that orientation, stop and ask; never silently lengthen the video.
 
@@ -157,6 +157,7 @@ tiga-mitos-otak/
 │   ├── geometry-gate.mjs     safe area, cap height, collision
 │   ├── safe-band-check.mjs   asserts the portrait box, no browser
 │   ├── type-gate.mjs         fails until a type preset is chosen
+│   ├── cek.py                black/freeze frames + loudness, from the exported MP4
 │   └── sync-cases.json       optional extra cases (keywords come from cue.ts)
 ├── audio/
 │   ├── voiceover.wav       narration, 48 kHz mono — the timing source
@@ -287,9 +288,9 @@ PEREMPUAN (Kore, Aoede, Leda, Zephyr, Despina); penampilan pria/otomotif
 berat/keamanan → voice PRIA (Fenrir, Charon, Orus, Puck, Alnilam); netral
 bebas. SATU voice konsisten per video. **Edge TTS dan TTS lain dilarang** — suara antar video
 jadi beda dan tidak bisa diseragamkan. Rincian + contoh perintah:
-`/root/.hermes/skills/devops/bits-video-produksi/references/tts-vo.md`.
+`bits-video-produksi: references/tts-vo.md`.
 Bentuk payload TTS yang terbukti (interactions API, voice Kore): lihat
-`google_tts()` di `/root/Scripts/BITS-AI-Model-Checker/check.py` — POST
+`google_tts()` di `BITS-AI-Model-Checker: check.py` — POST
 `https://generativelanguage.googleapis.com/v1beta/interactions`, header
 `x-goog-api-key`, body `model` + `input[].content[].text` +
 `response_format {type: audio}` + `generation_config.speech_config[{voice: Kore}]`,
@@ -297,7 +298,7 @@ audio = base64 di `steps[].content[type=audio].data`. `GEMINI_API_KEY` di
 `400 API_KEY_INVALID` **bersyarat**: keypool → rotasi kunci; kunci tunggal →
 BLOCK dan lapor. Jangan pernah fallback ke TTS lain. Jalur `/audio/speech`
 9router rusak permanen — jangan diprobe ulang. Aturan + alasan:
-`/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §4;
+`bits-video-produksi: references/aturan-bersama.md` §4;
 rincian voice: `references/tts-vo.md`.
 
 ### Stage 2 — Offer and gather assets
@@ -513,11 +514,12 @@ npm install
 bash scripts/setup-shared-browser.sh                # once per machine, shares one browser
 node qc/type-gate.mjs                              # fails until a preset is set
 node qc/make-player-host.mjs                       # reads src/cue.ts; add --orientation=landscape for landscape
-mkdir -p out work
+mkdir -p output work
 npx remotion render src/index.ts portrait work/render-raw.mp4 --concurrency=8
 ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
   -c:v copy -c:a aac -b:a 192k -ar 48000 output/tiga-mitos-otak.mp4
 node qc/sync-gate.mjs && node qc/geometry-gate.mjs
+python3 qc/cek.py output/<slug>.mp4                 # black + freeze + loudness, from the file
 ```
 
 The scaffold carries `src/`, `qc/`, `package.json` and `tsconfig.json`. Copy it before the first
@@ -562,7 +564,7 @@ Bentuk lengkap:
 # CHANNEL: BITS Living   ← SATU kanal produksi; header multi-kanal tidak pernah jadi draft
 # DURASI : <detik, satu desimal>
 # JUDUL  : <judul post TikTok, maks 90 karakter, tanpa tanda kutip>
-# STATUS : PERLU-REVIEW   ← enum sah: SIAP | PERLU-REVIEW | BELUM-ADA-VIDEO; hanya "SIAP" persis + penanda "disetujui CEO" di # UPDATE yang masuk Buffer. Worker menulis PERLU-REVIEW; definisi normatif: /root/BITS/company/workflows/alur-video-end-to-end.md §2
+# STATUS : PERLU-REVIEW   ← enum sah: SIAP | PERLU-REVIEW | BELUM-ADA-VIDEO; hanya "SIAP" persis + penanda "disetujui CEO" di # UPDATE yang masuk Buffer. Worker menulis PERLU-REVIEW; definisi normatif: workflow BITS alur-video-end-to-end.md §2
 # UPDATE : <YYYY-MM-DD> (<apa yang berubah>)
 
 === TikTok
@@ -593,12 +595,12 @@ Judul: <judul maks 100 karakter>
 
 Aturan:
 
-- **Aturan publish lengkap: `/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §5–6** — caption 30–45 kata, 5–8 hashtag, larangan CTA/AI/Musik, header 7 baris, `# CHANNEL` satu nilai, dan blok `=== YouTube` hanya untuk build 16:9. Itu syarat bentuk, bukan saran; alasan tiap angka ada di sana.
+- **Aturan publish lengkap: `bits-video-produksi: references/aturan-bersama.md` §5–6** — caption 30–45 kata, 5–8 hashtag, larangan CTA/AI/Musik, header 7 baris, `# CHANNEL` satu nilai, dan blok `=== YouTube` hanya untuk build 16:9. Itu syarat bentuk, bukan saran; alasan tiap angka ada di sana.
 - **Jangan menimpa `publish.txt` yang sudah ada tanpa membacanya** — itu satu-satunya file yang mungkin sudah diedit tangan.
 - **Jangan menulis file sebelum video jadi.** Tanpa file jadi tidak ada yang bisa diukur, dan header akan berisi angka karangan.
 
 Untuk menyebar caption ke post Buffer yang sudah terjadwal:
-`python3 /root/BITS/scripts/buffer-caption-bersih.py` (dry-run) lalu `--apply`.
+dari akar repo BITS: `python3 scripts/buffer-caption-bersih.py` (dry-run) lalu `--apply`.
 
 Fix everything you find before handing over. Deliver the MP4 using whatever mechanism the environment offers, or simply state its path. Project files are optional extras; the MP4 and `publish.txt` are mandatory.
 

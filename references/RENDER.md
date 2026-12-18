@@ -553,7 +553,7 @@ which fails every platform. The fix is one ffmpeg pass on the exported file:
 ffmpeg -y -i work/render-raw.mp4 \
   -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
   -c:v copy -c:a aac -b:a 192k -ar 48000 \
-  out/<slug>.mp4
+  output/<slug>.mp4
 ```
 
 `-c:v copy` means the video is never re-encoded, so this costs seconds. Measured: −34.4
@@ -590,9 +590,9 @@ Never trust the duration shown by the studio. Measure the MP4 itself:
 
 ```bash
 ffprobe -v error -count_frames -select_streams v:0 \
-  -show_entries stream=nb_read_frames,width,height,r_frame_rate -of csv=p=0 out/<slug>.mp4
+  -show_entries stream=nb_read_frames,width,height,r_frame_rate -of csv=p=0 output/<slug>.mp4
 ffprobe -v error -show_entries format=duration:stream=duration,codec_name,channels \
-  -of default=nw=1 out/<slug>.mp4
+  -of default=nw=1 output/<slug>.mp4
 ```
 
 Target: container ≈ `DUR` seconds, `FRAMES` video frames, 30 fps, H.264 + AAC, resolution as
@@ -732,7 +732,7 @@ the text floating high or low and reads as misplacement, however good the copy i
   outline itself is counted as ink and every chip looks off-centre. Vision is not
   a substitute — it calls a 12 px misalignment "centred".
 - A finding here is a defect, not taste: fix the geometry and re-render.
-- Ready-made checker for PIL/skia frames: `/root/Skills/bits-bang-motion/scripts/chip-centring.py <frame.png> x0 y0 x1 y1` — also exports `ink_box()` for drawing; exit 1 when gaps differ beyond tolerance.
+- Ready-made checker for PIL/skia frames: `bits-bang-motion: scripts/chip-centring.py <frame.png> x0 y0 x1 y1` — also exports `ink_box()` for drawing; exit 1 when gaps differ beyond tolerance.
 
 ### Audio gate
 
@@ -742,7 +742,7 @@ VO_DELAY=$(python3 -c "import json;print(json.load(open('audio/words.json'))['vo
 VO_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 audio/voiceover.wav)
 SE=$(awk -v a="$VO_DELAY" -v b="$VO_DUR" 'BEGIN{printf "%.2f", a+b}')
 
-ffmpeg -i out/<slug>.mp4 -af silencedetect=noise=-50dB:d=0.5 -vn -f null - 2>&1 \
+ffmpeg -i output/<slug>.mp4 -af silencedetect=noise=-50dB:d=0.5 -vn -f null - 2>&1 \
   | grep -E "silence_(start|end)" \
   | awk -v s="$VO_DELAY" -v se="$SE" '
       /silence_start/ { st=$NF; next }
@@ -750,7 +750,7 @@ ffmpeg -i out/<slug>.mp4 -af silencedetect=noise=-50dB:d=0.5 -vn -f null - 2>&1 
       END { if (bad) exit 1; print "audio gate 1 OK (speech " s "-" se "s)" }'
 
 # 2) loudness and true peak
-ffmpeg -hide_banner -nostats -i out/<slug>.mp4 -af ebur128=peak=true -f null - 2>&1 \
+ffmpeg -hide_banner -nostats -i output/<slug>.mp4 -af ebur128=peak=true -f null - 2>&1 \
   | grep -E "^\s+(I|Peak):" | sed 's/^ *//'
 ```
 
@@ -760,7 +760,7 @@ Target: **I between −17 and −14 LUFS**, true peak ≤ −1 dBTP.
 stops early reads as the music having died. Measure the export, not the timeline:
 
 ```bash
-T=$(ffmpeg -hide_banner -sseof -0.5 -i out/<slug>.mp4 -af volumedetect -vn -f null - 2>&1 \
+T=$(ffmpeg -hide_banner -sseof -0.5 -i output/<slug>.mp4 -af volumedetect -vn -f null - 2>&1 \
     | sed -n 's/.*mean_volume: \(-\?[0-9.]*\) dB/\1/p')
 awk -v t="$T" 'BEGIN{if (t < -50) {print "FAIL tail floor " t " dB"; exit 1} print "tail floor " t " dB OK"}'
 ```
@@ -775,8 +775,8 @@ appears to pass.
 ### Picture gates
 
 ```bash
-ffmpeg -i out/<slug>.mp4 -vf "freezedetect=n=0:d=1.0" -an -f null - 2>&1 | grep freeze_
-ffmpeg -i out/<slug>.mp4 -vf "blackdetect=d=0.5:pix_th=0.02" -an -f null - 2>&1 | grep black_
+ffmpeg -i output/<slug>.mp4 -vf "freezedetect=n=0:d=1.0" -an -f null - 2>&1 | grep freeze_
+ffmpeg -i output/<slug>.mp4 -vf "blackdetect=d=0.5:pix_th=0.02" -an -f null - 2>&1 | grep black_
 ```
 
 `freezedetect` needs `n=0`. Its default `n=0.001` (about −60 dB) false-positives on flat
@@ -800,7 +800,7 @@ the reason in `CUE` beside the beats so the next revision does not "fix" it.
 mkdir -p work/check
 CELLS=$(( (DUR + 2) / 3 ))
 GRID=$(python3 -c "import math; print(max(1, math.ceil(math.sqrt($CELLS))))")
-ffmpeg -i out/<slug>.mp4 -vf "fps=1/3,scale=240:-1,tile=${GRID}x${GRID}" \
+ffmpeg -i output/<slug>.mp4 -vf "fps=1/3,scale=240:-1,tile=${GRID}x${GRID}" \
   -frames:v 1 work/check/sheet.png
 ```
 
@@ -941,9 +941,9 @@ verified and delivered, delete the whole `work/`.
 | `assets/` | images, fonts, plates, SFX |
 | `qc/sync-cases.json` | optional extra cases; the derived keywords run without it |
 | `package.json`, `tsconfig.json` | the toolchain |
-| `out/<slug>.mp4` | the deliverable |
-| `out/<slug>.srt` | subtitle track, when generated |
-| `out/publish.txt` | caption, description, hashtags |
+| `output/<slug>.mp4` | the deliverable |
+| `output/<slug>.srt` | subtitle track, when generated |
+| `output/publish.txt` | caption, description, hashtags |
 
 Before deleting, confirm the required checks passed — duration, frame count, loudness, tail
 floor, black/freeze — measured from the exported MP4, never from the timeline.
