@@ -145,10 +145,15 @@ regardless of subject. With two presets rendered from the same template, a visio
 one as "editorial serif, warm, literary" and the other as "ultra-condensed, punchy, tabloid".
 
 **A family name is the name the font declares, not the file or the module name.** Every preset
-here uses the declared name — `Baloo 2`, `Space Grotesk`, `Space Mono`, `IBM Plex Mono`,
-`Libre Caslon Text`, `Patrick Hand`, `Indie Flower` — because that is what CSS matches against
-and what `@remotion/google-fonts` registers. The module is `Baloo2`; the family is `Baloo Two`.
-Getting this wrong type-checks, loads the font, and then renders the fallback in silence.
+in this scaffold uses the family name its `@remotion/google-fonts` loader reports — `Baloo Two`,
+`Space Grotesk`, `Space Mono`, `IBM Plex Mono`, `Libre Caslon Text`, `Patrick Hand`,
+`Indie Flower` — because that is the string the loader registers with CSS and what the renderer
+matches against. One alias is worth knowing: Google Fonts and CSS call that family `Baloo 2`
+(the name in the table above and in the other BITS skills), while the `Baloo2` loader module
+reports it as `Baloo Two`; this scaffold uses `Baloo Two` in `src/type-presets.ts` and
+`src/fonts.ts` because that is the name the loader actually registers. Using `Baloo 2` with
+that loader, or `Baloo Two` with a plain Google Fonts stylesheet, type-checks, loads the file,
+and then renders the fallback in silence.
 `src/fonts.ts` throws on a mismatch between its `LOADERS` key and the family the loader reports,
 and the gate refuses a loader key that no preset's family matches.
 
